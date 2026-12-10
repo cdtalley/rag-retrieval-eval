@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rag-retrieval-eval"
+version = "0.1.0"
+description = "Measured RAG retrieval quality: BM25 vs dense vs hybrid on a synthetic lab-ops corpus."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Drake Talley" }]
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.5"]
+dense = ["fastembed>=0.3"]
+
+[project.scripts]
+rag-retrieval-eval = "rag_retrieval_eval.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["scripts/site_lib.py", "site"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/build_site.py" = ["E501", "I001", "E402"]
