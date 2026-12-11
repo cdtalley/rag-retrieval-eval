@@ -2,6 +2,8 @@
 
 **Measured retrieval quality for RAG: BM25 vs dense vs hybrid, with recall@k, MRR and nDCG@k.**
 
+**[Live demo: https://rag-retrieval-eval.vercel.app](https://rag-retrieval-eval.vercel.app)** (results from this repo's committed synthetic-data run)
+
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
