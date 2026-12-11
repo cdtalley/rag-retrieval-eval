@@ -5,6 +5,8 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
+![Results on the synthetic lab-ops corpus: hybrid MRR 1.000, dense 0.976, BM25 0.952, with MRR and nDCG@10 by approach (synthetic data)](docs/demo_results.png)
+
 Most RAG demos show a chatbot. This one measures whether the right chunks come back. It builds a labeled synthetic lab-ops corpus, chunks it, runs three retrievers, scores them, and grounds answers with citations (or refuses when retrieval cannot support the answer).
 
 ## The business problem
