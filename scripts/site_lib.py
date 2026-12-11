@@ -194,6 +194,9 @@ def flow(nodes, edges, cols=3, node_w=210, node_h=70, gx=56, gy=46, mobile_order
     return f'<div class="fig"><div class="desk">{build("d")}</div><div class="mob">{"".join(mp)}</div></div>'
 
 
+OG_BASE = "https://rag-retrieval-eval.vercel.app"
+
+
 def page(*, repo, title, tagline, lede, sections, desc, kicker=None, extra_links=()):
     gh = f"https://github.com/cdtalley/{repo}"
     links = "".join(f'<a class="btn" href="{esc(u)}">{esc(t)}</a>' for t, u in extra_links)
@@ -204,6 +207,10 @@ def page(*, repo, title, tagline, lede, sections, desc, kicker=None, extra_links
 <meta name="description" content="{esc(desc)}">
 <meta name="theme-color" content="#05070c">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}">
+<meta property="og:type" content="website"><meta property="og:url" content="{OG_BASE}/">
+<meta property="og:image" content="{OG_BASE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{esc(title)}"><meta name="twitter:description" content="{esc(desc)}"><meta name="twitter:image" content="{OG_BASE}/og.png">
+<link rel="canonical" href="{OG_BASE}/">
 <style>{CSS}</style></head>
 <body>
 <nav><div class="wrap"><a class="brand" href="{PORTFOLIO}">{AUTHOR}</a>
@@ -230,9 +237,46 @@ def section(id_, heading, body, sub="", synthetic=False):
     return f'<section id="{id_}"><h2>{heading}{p}</h2>{s}{body}</section>'
 
 
+_GLYPHS = {
+    "R": ["1111.", "1...1", "1...1", "1111.", "1.1..", "1..1.", "1...1"],
+    "C": [".1111", "1....", "1....", "1....", "1....", "1....", ".1111"],
+    "M": ["1...1", "11.11", "1.1.1", "1...1", "1...1", "1...1", "1...1"],
+    "F": ["11111", "1....", "1....", "1111.", "1....", "1....", "1...."],
+}
+
+
+def _favicon_ico() -> bytes:
+    """16x16 dark-theme favicon (ICO) matching the page palette. Stdlib only."""
+    import struct
+
+    w = h = 16
+    bg, accent = (10, 15, 26), (109, 155, 255)
+    glyph = _GLYPHS["R"]
+    rows = []
+    for y in range(h):
+        pixels = []
+        for x in range(w):
+            gx, gy = (x - 3) // 2, (y - 1) // 2
+            on = 3 <= x < 13 and 1 <= y < 15 and glyph[gy][gx] == "1"
+            r, g, b = accent if on else bg
+            pixels.append(bytes((b, g, r, 255)))
+        rows.append(b"".join(pixels))
+    header = struct.pack("<IIIHHIIIIII", 40, w, h * 2, 1, 32, 0, w * h * 4, 0, 0, 0, 0)
+    pixels_bgra = b"".join(reversed(rows))
+    and_mask = b"\x00" * ((((w + 31) // 32) * 4) * h)
+    dib = header + pixels_bgra + and_mask
+    direction = struct.pack("<HHH", 0, 1, 1)
+    entry = struct.pack("<BBBBHHII", w % 256, h % 256, 0, 0, 1, 32, len(dib), 22)
+    return direction + entry + dib
+
+
 def write_site(out: Path, html_text: str, copy=()):
     out.mkdir(parents=True, exist_ok=True)
+    og = Path(__file__).resolve().parent.parent / "docs" / "og.png"
+    if og.exists():
+        shutil.copy(og, out / "og.png")
     (out / "index.html").write_text(html_text, encoding="utf-8")
+    (out / "favicon.ico").write_bytes(_favicon_ico())
     (out / "img").mkdir(exist_ok=True)
     for src in copy:
         shutil.copy(src, out / "img" / Path(src).name)
