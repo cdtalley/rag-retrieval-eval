@@ -60,12 +60,10 @@ def write_report(results: dict, path: Path) -> None:
             f"### {kind} queries\n\n" + _md_table(["Approach", "Recall@5", "MRR", "nDCG@10"], krows)
         )
 
-    fail = next(q for q in results["queries"] if q["failure_case"])
-    fail_hybrid = fail["approaches"]["hybrid"]
+    failures = [q for q in results["queries"] if q["failure_case"]]
 
     n_docs = results["corpus"]["n_documents"]
     n_chunks = results["corpus"]["n_chunks"]
-    fail_ids = ", ".join(h["chunk_id"] for h in fail_hybrid["hits"][:3]) or "(none)"
     lines = [
         "# Retrieval evaluation report",
         "",
@@ -77,7 +75,7 @@ def write_report(results: dict, path: Path) -> None:
         f"Dense backend: `{results['dense']['backend']}` / `{results['dense']['model_id']}`",
         results["dense"]["note"],
         "",
-        "Queries scored (excluding the intentional failure case): "
+        "Queries scored (excluding intentional failure cases): "
         f"{results['n_queries_scored']}. Failure cases: {results['n_failure_cases']}.",
         "",
         "## Aggregate metrics",
@@ -101,15 +99,28 @@ def write_report(results: dict, path: Path) -> None:
     lines.extend(
         [
             "",
-            "## Intentional retrieval failure",
+            "## Intentional retrieval failures",
             "",
-            f"Query `{fail['id']}`: {fail['text']}",
+            "These questions are not answered by the corpus. Grounding must refuse.",
             "",
-            f"Hybrid top-3 chunk ids: {fail_ids}",
-            "",
-            f"Grounded answer (hybrid): grounded={fail_hybrid['grounded_answer']['grounded']}",
-            f"> {fail_hybrid['grounded_answer']['answer']}",
-            "",
+        ]
+    )
+    for fail_q in failures:
+        hybrid = fail_q["approaches"]["hybrid"]
+        ids = ", ".join(h["chunk_id"] for h in hybrid["hits"][:3]) or "(none)"
+        lines.extend(
+            [
+                f"Query `{fail_q['id']}`: {fail_q['text']}",
+                "",
+                f"Hybrid top-3 chunk ids: {ids}",
+                "",
+                f"Grounded answer (hybrid): grounded={hybrid['grounded_answer']['grounded']}",
+                f"> {hybrid['grounded_answer']['answer']}",
+                "",
+            ]
+        )
+    lines.extend(
+        [
             "## Limits",
             "",
             "- Labels are author-written on a synthetic corpus; they are not a client gold set.",

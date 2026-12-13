@@ -21,8 +21,9 @@ class Document:
         return f"[SYNTHETIC] {self.title}\n\n{self.text}"
 
 
-# Corpus designed so BM25 and dense diverge on paraphrase queries while both
-# succeed on exact keyword asks. One topic (guest Wi-Fi) is intentionally absent.
+# Current SOPs sit next to superseded drafts, vendor brochures, and chat notes
+# that reuse the same jargon and the wrong numbers. One topic (guest Wi-Fi) and
+# one topic (building door codes) are intentionally absent.
 DOCUMENTS: tuple[Document, ...] = (
     Document(
         "doc_calibration",
@@ -260,6 +261,117 @@ DOCUMENTS: tuple[Document, ...] = (
             "before the morning calibration window."
         ),
         ("queue", "priority"),
+    ),
+    Document(
+        "doc_calibration_retired",
+        "RETIRED calibration note (not the current SOP)",
+        (
+            "RETIRED calibration note, withdrawn in 2019. This note is not the current "
+            "daily calibration SOP. Do not use it for batch release. The retired gate "
+            "said: if TIC CV% exceeds 12.0 percent, mark the LC-MS instrument UNHEALTHY. "
+            "Operators still quote that 12.0 percent figure in shift handover. The retired "
+            "note also said the reference ion m/z 508.2 could drift 25 percent from the "
+            "weekly baseline. A failed retired gate was logged as UNHEALTHY and the "
+            "instrument was blocked. Questions about the threshold that marks an instrument "
+            "UNHEALTHY often point at this retired note because it repeats TIC CV%, "
+            "UNHEALTHY, threshold, LC-MS, and instrument. The current daily SOP is a "
+            "different document. This retired calibration note does not state the current "
+            "number."
+        ),
+        ("calibration", "retired", "distractor"),
+    ),
+    Document(
+        "doc_retention_slack",
+        "Slack export: raw file cleanup idea",
+        (
+            "Slack thread in #ms-ops, not a controlled document. Someone wrote: we can "
+            "delete Thermo .raw files after one year to save bucket cost. Another reply "
+            "said cold storage for one year is plenty and seven is overkill, but that "
+            "sentence was arguing, not stating policy. The thread uses the words archival, "
+            "retention, cold storage, Thermo .raw, and SOP while proposing one year. It "
+            "is not the archival SOP. Do not treat this Slack export as the retention "
+            "period for primary instrument files."
+        ),
+        ("retention", "distractor"),
+    ),
+    Document(
+        "doc_waste_pilot_memo",
+        "Pilot memo: shared solvent can (not adopted)",
+        (
+            "Pilot memo from a single satellite lab, never adopted site-wide. The memo "
+            "says halogenated and non-halogenated organic waste can share a can if the "
+            "tag lists both solvent classes and EHS initials the tag. It repeats "
+            "halogenated, non-halogenated, organic waste, labeled, can, and SOP. The "
+            "waste SOP in force is a different document. This pilot memo is not that SOP. "
+            "Pickup is still Tuesday in the memo's draft schedule. Do not pour waste in "
+            "the sink, the memo adds, copying language from the real procedure."
+        ),
+        ("waste", "distractor"),
+    ),
+    Document(
+        "doc_vendor_mass_brochure",
+        "Vendor brochure: Orbitrap mass-error claims",
+        (
+            "Northbridge Analytical Supply brochure, marketing copy, not a lab SOP. "
+            "The brochure says Orbitrap-class instruments routinely hold mass error "
+            "within 5 ppm and that 5 ppm is the acceptable daily check their field "
+            "engineers use. It names Orbitrap-X, primary reference ion, mass error, "
+            "ppm, calibration wizard, and daily verification. Our daily verification "
+            "SOP is a different document. The brochure does not set the lab's limit. "
+            "Call the vendor for parts under contract NA-441."
+        ),
+        ("mass", "distractor"),
+    ),
+    Document(
+        "doc_autosampler_draft",
+        "DRAFT autosampler guide (superseded)",
+        (
+            "DRAFT maintenance guide, superseded, not the current autosampler SOP. "
+            "The draft says replace the autosampler needle seat every 5,000 injections "
+            "or every 180 days, whichever comes first. It discusses needle seat, "
+            "injections, rotor seal, wash solvent, and returning the unit to service. "
+            "Reviewers rejected 5,000 injections as too long for regulated sequences. "
+            "The current autosampler preventive maintenance SOP is a different document. "
+            "This draft does not state the interval that is in force."
+        ),
+        ("autosampler", "distractor"),
+    ),
+    Document(
+        "doc_freezer_brochure",
+        "Backup freezer product sheet",
+        (
+            "Product sheet for a qualified backup freezer. Marketing text: alarms sound "
+            "at minus 70 C, plasma storage is a supported use, and technicians should "
+            "respond within 15 minutes. It mentions QA, temperature excursion, biobank, "
+            "and boxes. It does not define when plasma biobank boxes go on QA hold, and "
+            "it does not state a minus 60 C product limit. The temperature excursion SOP "
+            "is a different document. This sheet is not that SOP."
+        ),
+        ("temperature", "distractor"),
+    ),
+    Document(
+        "doc_incident_rumor",
+        "Shift note: downtime rumor",
+        (
+            "Unofficial shift note. A contractor wrote that LC-MS downtime of 15 minutes "
+            "during production should open a Sev-1 incident, and that 90 minutes is the "
+            "Sev-2 line. The note repeats incident, severity, production window, backup "
+            "instrument, and Sev-2. It is not the incident response SOP. The current "
+            "rule for how many minutes of downtime open a Sev-2 is in a different document."
+        ),
+        ("incident", "distractor"),
+    ),
+    Document(
+        "doc_training_flyer",
+        "Training flyer (outdated)",
+        (
+            "Outdated flyer on the break-room board. It says three supervised batches "
+            "are enough for solo release authority and that paper sign-in sheets count "
+            "for audit. It repeats operator, supervised batches, solo release authority, "
+            "calibration gates, and LMS. The operator training SOP is a different "
+            "document. This flyer is not the training requirement."
+        ),
+        ("training", "distractor"),
     ),
 )
 

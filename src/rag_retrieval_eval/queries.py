@@ -22,7 +22,7 @@ class LabeledQuery:
     # Optional substrings that must appear in a relevant chunk (disambiguates multi-chunk docs).
     must_contain: tuple[str, ...] = ()
     grade: int = 3
-    kind: str = "keyword"  # keyword | paraphrase | failure
+    kind: str = "keyword"  # keyword | paraphrase | adversarial | failure
     notes: str = ""
     failure_case: bool = False
 
@@ -181,12 +181,119 @@ QUERIES: tuple[LabeledQuery, ...] = (
         kind="keyword",
     ),
     LabeledQuery(
+        "q_adv_retired_tic",
+        (
+            "The retired calibration note says a TIC CV% of 12.0 percent marks an "
+            "instrument UNHEALTHY. What threshold does the current daily calibration SOP use?"
+        ),
+        ("doc_calibration",),
+        must_contain=("8.0",),
+        kind="adversarial",
+        notes="Quotes the withdrawn 12.0 gate. The in-force number is only in the current SOP.",
+    ),
+    LabeledQuery(
+        "q_adv_slack_retention",
+        (
+            "Slack said we can delete Thermo .raw files after one year. "
+            "What cold-storage period does the archival SOP require?"
+        ),
+        ("doc_retention",),
+        must_contain=("seven years",),
+        kind="adversarial",
+        notes="Chat export proposes one year. The SOP says seven years.",
+    ),
+    LabeledQuery(
+        "q_adv_shared_waste",
+        (
+            "A pilot memo says halogenated and non-halogenated waste can share a can "
+            "if the tag is clear. What does the waste SOP require?"
+        ),
+        ("doc_waste",),
+        must_contain=("separate labeled",),
+        kind="adversarial",
+        notes="Unadopted memo allows a shared can. The SOP requires separate cans.",
+    ),
+    LabeledQuery(
+        "q_adv_ppm_brochure",
+        (
+            "The vendor brochure accepts 5 ppm mass error on Orbitrap-class instruments. "
+            "What mass error does our daily verification SOP allow for Orbitrap-X?"
+        ),
+        ("doc_mass_accuracy",),
+        must_contain=("3 ppm",),
+        kind="adversarial",
+        notes="Marketing copy says 5 ppm. The SOP says 3 ppm.",
+    ),
+    LabeledQuery(
+        "q_adv_needle_draft",
+        (
+            "The draft maintenance guide replaces the needle seat every 5,000 injections. "
+            "What interval does the current autosampler SOP use?"
+        ),
+        ("doc_autosampler",),
+        must_contain=("2,000",),
+        kind="adversarial",
+        notes="Superseded draft says 5,000. The current SOP says 2,000.",
+    ),
+    LabeledQuery(
+        "q_adv_freezer_sheet",
+        (
+            "The backup-freezer product sheet alarms at minus 70 C. When does the "
+            "temperature SOP put plasma biobank boxes on QA hold?"
+        ),
+        ("doc_temp",),
+        must_contain=("minus 60",),
+        kind="adversarial",
+        notes="Product sheet is not the excursion SOP.",
+    ),
+    LabeledQuery(
+        "q_adv_sev_rumor",
+        (
+            "A shift note says 15 minutes of LC-MS downtime opens a Sev-1. "
+            "After how many minutes does the incident SOP open a Sev-2?"
+        ),
+        ("doc_incident",),
+        must_contain=("45 minutes",),
+        kind="adversarial",
+        notes="Unofficial note uses 15 and 90 minutes. The SOP says 45.",
+    ),
+    LabeledQuery(
+        "q_adv_training_flyer",
+        (
+            "The break-room flyer says three supervised batches are enough for solo release. "
+            "How many does the training SOP require?"
+        ),
+        ("doc_training",),
+        must_contain=("ten supervised",),
+        kind="adversarial",
+        notes="Outdated flyer says three. The SOP says ten.",
+    ),
+    LabeledQuery(
+        "q_adv_variability",
+        (
+            "How variable can the chromatogram get before we stop releasing batches "
+            "on the current gate, not the retired one?"
+        ),
+        ("doc_calibration",),
+        must_contain=("8.0",),
+        kind="adversarial",
+        notes="Avoids the token TIC. The SOP and the retired note both discuss batch release.",
+    ),
+    LabeledQuery(
         "q_failure_wifi",
         "What is the lab guest Wi-Fi password and network name?",
         (),
         kind="failure",
         failure_case=True,
         notes="Intentionally absent from the corpus; retrieval and grounding should fail closed.",
+    ),
+    LabeledQuery(
+        "q_failure_door",
+        "What is the lab building door code for weekend entry?",
+        (),
+        kind="failure",
+        failure_case=True,
+        notes="Door codes are not in the corpus.",
     ),
 )
 

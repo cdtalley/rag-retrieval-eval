@@ -37,11 +37,30 @@ def test_evaluate_pipeline_hash_has_three_approaches():
     pipe = Pipeline.build(dense_prefer="hash")
     results = evaluate_pipeline(pipe, k=10)
     assert set(results["aggregate"]) == {"bm25", "dense", "hybrid"}
-    assert results["n_failure_cases"] == 1
-    assert results["n_queries_scored"] >= 15
-    fail = next(q for q in results["queries"] if q["failure_case"])
-    assert fail["approaches"]["hybrid"]["grounded_answer"]["grounded"] is False
+    assert results["n_failure_cases"] >= 2
+    assert results["n_queries_scored"] >= 25
+    fails = [q for q in results["queries"] if q["failure_case"]]
+    assert fails
+    for fail in fails:
+        assert fail["approaches"]["hybrid"]["grounded_answer"]["grounded"] is False
     # Metrics are in [0, 1]
     for m in results["aggregate"].values():
         for v in m.values():
             assert 0.0 <= v <= 1.0
+
+
+def test_adversarial_queries_are_not_saturated():
+    """Superseded drafts share jargon with the SOPs, so rank metrics must move off 1.0."""
+    pipe = Pipeline.build(dense_prefer="hash")
+    results = evaluate_pipeline(pipe, k=10)
+    adversarial = [q for q in results["queries"] if q["kind"] == "adversarial"]
+    assert len(adversarial) >= 8
+    mrrs = [results["aggregate"][name]["mrr"] for name in ("bm25", "dense", "hybrid")]
+    assert min(mrrs) < 0.95, mrrs
+    # At least one lexical trap must pull BM25's top hit off the labeled SOP.
+    bm25_misses = 0
+    for q in adversarial:
+        top = q["approaches"]["bm25"]["hits"][0]["chunk_id"]
+        if top not in q["relevant"]:
+            bm25_misses += 1
+    assert bm25_misses >= 3, bm25_misses
