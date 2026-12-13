@@ -140,8 +140,7 @@ if para is not None:
     )
 lose_html = "<ul class='tight'>" + "".join(lose_bits) + "</ul>"
 
-fail = next(q for q in R["queries"] if q["failure_case"])
-fail_g = fail["approaches"]["hybrid"]["grounded_answer"]
+failures = [q for q in R["queries"] if q["failure_case"]]
 
 INTERACTIVE_CSS = """
 .picker{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0 18px}
@@ -241,7 +240,11 @@ interactive_html = f"""
 """
 
 body = ""
-body += section("plain", "In plain language", "<p>AI assistants that answer from company documents are only as good as the passages they find first, yet most demos never measure that step. This project builds a made-up set of lab documents with known right answers and compares three ways of searching it: keyword matching, meaning-based search, and a blend of both. On this synthetic set the blend put the right passage first on every question (a score of 1.000), ahead of meaning-based search (0.976) and keyword matching (0.952). A team can use the same method to tell whether a bad answer came from the search step or from the AI writing the reply.</p>")
+body += section(
+    "plain",
+    "In plain language",
+    "<p>AI assistants that answer from company documents are only as good as the passages they find first, yet most demos never measure that step. This project builds a made-up set of lab documents, including superseded drafts that reuse the same jargon, and compares keyword search, meaning-based search, and a blend. On this synthetic set the right passage is usually somewhere in the top 10 (recall@10 is 0.983 for all three), but it is often not first: hybrid MRR is 0.750, dense 0.725, and BM25 0.650. On questions that quote the wrong draft, MRR falls to about 0.38 to 0.44. A team can use the same method to tell whether a bad answer came from the search step or from the AI writing the reply.</p>",
+)
 body += section(
     "what",
     "What it does",
@@ -264,7 +267,7 @@ body += section(
     "Results",
     hero + f"<p>Scored on {R['n_queries_scored']} labeled queries "
     f"({R['corpus']['n_documents']} docs → {R['corpus']['n_chunks']} chunks), "
-    f"excluding {R['n_failure_cases']} intentional failure case. "
+    f"excluding {R['n_failure_cases']} intentional failure cases. "
     f"Best by MRR: <strong>{R['best_by_mrr']}</strong>. "
     f"Best by nDCG@10: <strong>{R['best_by_ndcg@10']}</strong>.</p>"
     + chart_card("MRR by approach", mrr_svg)
@@ -272,14 +275,17 @@ body += section(
     + metric_tbl
     + "<h3>Where approaches lose</h3>"
     + lose_html
-    + "<h3>Keyword vs paraphrase</h3>"
+    + "<h3>Keyword, paraphrase, and adversarial</h3>"
     + "<p>Keyword queries reuse SOP jargon. Paraphrase queries avoid the exact terms so "
     "lexical matching has to work harder.</p>"
     + kind_tbl
-    + "<h3>Intentional retrieval failure</h3>"
-    + f"<p>Query <code>{fail['id']}</code>: {fail['text']}</p>"
-    + f"<p>Hybrid grounded={str(fail_g['grounded']).lower()}. "
-    f"{fail_g['answer']}</p>",
+    + "<h3>Intentional retrieval failures</h3>"
+    + "".join(
+        f"<p>Query <code>{q['id']}</code>: {q['text']}</p>"
+        f"<p>Hybrid grounded={str(q['approaches']['hybrid']['grounded_answer']['grounded']).lower()}. "
+        f"{q['approaches']['hybrid']['grounded_answer']['answer']}</p>"
+        for q in failures
+    ),
     "Every number on this page is from docs/results.json, produced by running the eval "
     "harness on the synthetic corpus. Not a client benchmark.",
     synthetic=True,
