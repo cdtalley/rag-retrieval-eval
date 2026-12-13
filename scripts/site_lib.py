@@ -4,6 +4,7 @@ Used by scripts/build_site.py in each showcase repo. Every number on a page
 comes from the repo's committed output (docs/*.json); nothing is typed in by hand
 unless it is copied from the README, and then it is cross-checked in build_site.py.
 """
+
 from __future__ import annotations
 
 import html
@@ -15,55 +16,80 @@ AUTHOR = "Drake Talley"
 esc = html.escape
 
 CSS = """
-:root{--bg:#05070c;--card:#0a0f1a;--border:#1a2236;--fg:#e9eef8;--muted:#98a3ba;--accent:#6d9bff;--accent-d:#1548cf;--bad:#e0707a;--ok:#6cc59a;--warn:#d9a24b}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+:root{
+  --bg:#07080b;--bg-2:#0c0e14;--card:#0f1219;--card-2:#12161f;
+  --border:#1c2230;--border-2:#2a3348;
+  --fg:#eceff4;--muted:#8b93a7;--dim:#5c657a;
+  --accent:#6d9bff;--accent-d:#3d6fe0;--accent-soft:rgba(109,155,255,.12);
+  --bad:#e0707a;--bad-soft:rgba(224,112,122,.12);
+  --ok:#6cc59a;--ok-soft:rgba(108,197,154,.12);
+  --warn:#d9a24b;--warn-soft:rgba(217,162,75,.12);
+  --font:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--font);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%,rgba(109,155,255,.08),transparent 55%),
+    linear-gradient(180deg,var(--bg) 0%,var(--bg-2) 100%);
+  background-attachment:fixed}
 a{color:var(--accent)}a:hover{color:#fff}
-code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.wrap{max-width:980px;margin:0 auto;padding:0 20px}
-nav{border-bottom:1px solid var(--border)}
-nav .wrap{display:flex;gap:20px;align-items:center;justify-content:space-between;height:56px;font-size:14px}
-nav .l{display:flex;gap:18px;flex-wrap:wrap}
+code,pre,.mono{font-family:var(--mono)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+nav{border-bottom:1px solid var(--border);backdrop-filter:blur(10px);background:rgba(7,8,11,.85);position:sticky;top:0;z-index:40}
+nav .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;min-height:56px;font-size:14px;padding-top:8px;padding-bottom:8px}
+nav .l{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
 nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--fg)}
-nav .brand{color:var(--fg);font-weight:600}
-header.hero{padding:56px 0 36px}
-.kicker{font:13px ui-monospace,Menlo,monospace;color:var(--accent);letter-spacing:.02em}
-h1{font-size:clamp(30px,5.4vw,46px);line-height:1.12;margin:10px 0 16px;letter-spacing:-.02em;font-weight:650}
-.lede{font-size:18px;color:#c9d2e4;max-width:760px;margin:0 0 22px}
-.btns{display:flex;gap:12px;flex-wrap:wrap}
-.btn{display:inline-block;padding:9px 16px;border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--fg);font-size:14px;background:var(--card)}
-.btn.p{background:var(--accent-d);border-color:var(--accent-d)}.btn:hover{border-color:var(--accent);color:#fff}
-section{padding:34px 0;border-top:1px solid var(--border)}
-h2{font-size:24px;margin:0 0 6px;letter-spacing:-.01em;font-weight:650}
-h3{font-size:17px;margin:26px 0 8px;font-weight:600}
-p{margin:10px 0}.sub{color:var(--muted);margin:0 0 18px;max-width:760px}
-.pill{display:inline-block;font:12px ui-monospace,Menlo,monospace;padding:2px 9px;border:1px solid #2a3552;border-radius:999px;color:var(--warn);vertical-align:middle;margin-left:8px;white-space:nowrap}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:18px 0}
-.stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
-.stat .v{font-size:30px;font-weight:650;letter-spacing:-.02em;line-height:1.1}
+nav .brand{color:var(--fg);font-weight:600;letter-spacing:-.01em}
+header.hero{padding:40px 0 12px}
+.kicker{font:12px/1.4 var(--mono);color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+h1{font-size:clamp(28px,4.8vw,42px);line-height:1.12;margin:10px 0 14px;letter-spacing:-.025em;font-weight:600}
+.lede{font-size:17px;color:#c4cad8;max-width:720px;margin:0 0 18px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border:1px solid var(--border);border-radius:8px;text-decoration:none;color:var(--fg);font-size:14px;background:var(--card);cursor:pointer;font-family:var(--font);line-height:1.2}
+.btn.p{background:var(--accent-d);border-color:var(--accent-d);color:#fff}.btn:hover{border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent}
+section{padding:40px 0;border-top:1px solid var(--border)}
+h2{font-size:24px;margin:0 0 8px;letter-spacing:-.015em;font-weight:600}
+h3{font-size:16px;margin:22px 0 8px;font-weight:600}
+p{margin:10px 0}.sub{color:var(--muted);margin:0 0 16px;max-width:760px}
+.pill{display:inline-block;font:11px/1.4 var(--mono);padding:2px 8px;border:1px solid #3a2f18;border-radius:4px;color:var(--warn);vertical-align:middle;margin-left:8px;white-space:nowrap;background:var(--warn-soft)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:16px 0}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.stat .v{font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;font-family:var(--mono)}
 .stat .k{color:var(--muted);font-size:13px;margin-top:6px}
-.stat .s{font:11px ui-monospace,Menlo,monospace;color:var(--warn);margin-top:8px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin:16px 0}
+.stat .s{font:11px var(--mono);color:var(--warn);margin-top:8px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin:14px 0}
 .card h3{margin-top:0}
-.tbl{overflow-x:auto;margin:16px 0;border:1px solid var(--border);border-radius:10px}
-table{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
-th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
-th{background:var(--card);color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
-tr:last-child td{border-bottom:0}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto;margin:14px 0;border:1px solid var(--border);border-radius:10px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:480px}
+th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--card);color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+tr:last-child td{border-bottom:0}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
 pre{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.55;margin:14px 0}
-code{font-size:.92em;background:#0d1424;padding:1px 5px;border-radius:4px}pre code{background:none;padding:0}
-figure{margin:18px 0}figcaption{color:var(--muted);font-size:13px;margin-top:8px}
+code{font-size:.92em;background:#151a26;padding:1px 5px;border-radius:4px}pre code{background:none;padding:0}
+figure{margin:16px 0}figcaption{color:var(--muted);font-size:13px;margin-top:8px}
 svg{display:block;max-width:100%;height:auto}
 .fig{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;overflow:hidden}
 .fig img{display:block;width:100%;height:auto;border-radius:6px;background:#fff}
-.bars{margin:14px 0 4px}.br{display:grid;grid-template-columns:minmax(120px,240px) 1fr 76px;gap:12px;align-items:center;margin:9px 0}
-.bl{font:13.5px ui-monospace,Menlo,monospace;color:#c9d2e4}.bt{background:#0f1730;border-radius:5px;height:20px;overflow:hidden}.bf{height:100%;border-radius:5px}.bv{font:14px ui-monospace,Menlo,monospace;text-align:right}
-th,td{min-width:64px}
+.bars{margin:14px 0 4px}.br{display:grid;grid-template-columns:minmax(88px,140px) 1fr 64px;gap:10px;align-items:center;margin:8px 0}
+.bl{font:13px var(--mono);color:#c4cad8}.bt{background:#151a26;border-radius:4px;height:18px;overflow:hidden}.bf{height:100%;border-radius:4px;transition:width .7s ease}.bv{font:13px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
 .desk{display:block}.mob{display:none}
-.two{display:grid;gap:18px;grid-template-columns:1fr 1fr}
-ul.tight{padding-left:20px;margin:8px 0}ul.tight li{margin:5px 0}
-footer{border-top:1px solid var(--border);padding:28px 0 44px;color:var(--muted);font-size:14px}
-@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.stat{padding:12px}.stat .v{font-size:22px}.br{grid-template-columns:1fr 70px;gap:4px 10px}.bl{grid-column:1/-1}.desk{display:none}.mob{display:block}.two{grid-template-columns:1fr}header.hero{padding:36px 0 24px}nav .brand{display:none}h2{font-size:21px}}
+.two{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+ul.tight{padding-left:20px;margin:8px 0}ul.tight li{margin:6px 0;color:#c4cad8}
+footer{border-top:1px solid var(--border);padding:28px 0 48px;color:var(--muted);font-size:14px}
+@media(max-width:700px){
+  .grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat{padding:12px}.stat .v{font-size:22px}
+  .br{grid-template-columns:1fr 56px;gap:4px 8px}.bl{grid-column:1/-1}
+  .desk{display:none}.mob{display:block}
+  .two{grid-template-columns:1fr}
+  header.hero{padding:28px 0 8px}
+  h2{font-size:21px}
+  nav .brand{font-size:13px}
+  table{min-width:420px}
+}
 """
 
 
@@ -81,13 +107,21 @@ def stats(items, synthetic=True):
 
 
 def table(headers, rows, numeric=()):
-    th = "".join(f'<th class="{"n" if i in numeric else ""}">{h}</th>' for i, h in enumerate(headers))
+    th = "".join(
+        f'<th class="{"n" if i in numeric else ""}">{h}</th>' for i, h in enumerate(headers)
+    )
     body = ""
     for r in rows:
-        body += "<tr>" + "".join(
-            f'<td class="{"n" if i in numeric else ""}">{c}</td>' for i, c in enumerate(r)
-        ) + "</tr>"
-    return f'<div class="tbl"><table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
+        body += (
+            "<tr>"
+            + "".join(
+                f'<td class="{"n" if i in numeric else ""}">{c}</td>' for i, c in enumerate(r)
+            )
+            + "</tr>"
+        )
+    return (
+        f'<div class="tbl"><table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
+    )
 
 
 def code(text):
@@ -125,8 +159,10 @@ def chart_card(title, svg, caption=""):
 def flow(nodes, edges, cols=3, node_w=210, node_h=70, gx=56, gy=46, mobile_order=None):
     """nodes: {id: (label, sub, col, row)}; edges: [(a, b, label|None)].
     Returns two SVGs: a grid layout for wide screens and a vertical list for narrow ones."""
+
     def pos(c, r):
         return 12 + c * (node_w + gx), 12 + r * (node_h + gy)
+
     rows = max(n[3] for n in nodes.values()) + 1
     W = 24 + cols * node_w + (cols - 1) * gx
     H = 24 + rows * node_h + (rows - 1) * gy
@@ -134,15 +170,18 @@ def flow(nodes, edges, cols=3, node_w=210, node_h=70, gx=56, gy=46, mobile_order
 
     def node_svg(x, y, label, sub, w=node_w, h=node_h):
         t = (
-            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="9" fill="#0a0f1a" stroke="#2a3552"/>'
-            f'<text x="{x + w / 2}" y="{y + (28 if sub else h / 2 + 5)}" text-anchor="middle" fill="#e9eef8" font-size="15" font-weight="600" font-family="-apple-system,Segoe UI,Roboto,sans-serif">{esc(label)}</text>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="9" fill="#0f1219" stroke="#2a3348"/>'
+            f'<text x="{x + w / 2}" y="{y + (28 if sub else h / 2 + 5)}" text-anchor="middle" fill="#eceff4" font-size="15" font-weight="600" font-family="IBM Plex Sans,sans-serif">{esc(label)}</text>'
         )
         if sub:
-            t += f'<text x="{x + w / 2}" y="{y + 50}" text-anchor="middle" fill="#98a3ba" font-size="12.5" font-family="-apple-system,Segoe UI,Roboto,sans-serif">{esc(sub)}</text>'
+            t += f'<text x="{x + w / 2}" y="{y + 50}" text-anchor="middle" fill="#8b93a7" font-size="12.5" font-family="IBM Plex Sans,sans-serif">{esc(sub)}</text>'
         return t
 
     def build(uid):
-        parts = [f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Architecture diagram" xmlns="http://www.w3.org/2000/svg">', defs % uid]
+        parts = [
+            f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Architecture diagram" xmlns="http://www.w3.org/2000/svg">',
+            defs % uid,
+        ]
         for a, b, lab in edges:
             na, nb = nodes[a], nodes[b]
             ax, ay = pos(na[2], na[3])
@@ -171,9 +210,13 @@ def flow(nodes, edges, cols=3, node_w=210, node_h=70, gx=56, gy=46, mobile_order
                 ym = (y1 + y2) / 2
                 d = f"M{x1} {y1}L{x1} {ym}L{x2} {ym}L{x2} {y2 + (-3 if y2 > y1 else 3)}"
                 lx, ly = (x1 + x2) / 2, ym - 6
-            parts.append(f'<path d="{d}" fill="none" stroke="#6d9bff" stroke-width="1.6" marker-end="url(#ah{uid})"/>')
+            parts.append(
+                f'<path d="{d}" fill="none" stroke="#6d9bff" stroke-width="1.6" marker-end="url(#ah{uid})"/>'
+            )
             if lab:
-                parts.append(f'<text x="{lx}" y="{ly}" text-anchor="middle" fill="#98a3ba" font-size="12" font-family="-apple-system,Segoe UI,Roboto,sans-serif">{esc(lab)}</text>')
+                parts.append(
+                    f'<text x="{lx}" y="{ly}" text-anchor="middle" fill="#8b93a7" font-size="12" font-family="IBM Plex Sans,sans-serif">{esc(lab)}</text>'
+                )
         for nid, (label, sub, c, r) in nodes.items():
             x, y = pos(c, r)
             parts.append(node_svg(x, y, label, sub))
@@ -183,44 +226,77 @@ def flow(nodes, edges, cols=3, node_w=210, node_h=70, gx=56, gy=46, mobile_order
     order = mobile_order or sorted(nodes, key=lambda k: (nodes[k][3], nodes[k][2]))
     mw, mh, mg = 330, 62, 30
     MH = 24 + len(order) * mh + (len(order) - 1) * mg
-    mp = [f'<svg viewBox="0 0 {mw + 24} {MH}" role="img" aria-label="Architecture diagram (stacked)" xmlns="http://www.w3.org/2000/svg">', defs % "m"]
+    mp = [
+        f'<svg viewBox="0 0 {mw + 24} {MH}" role="img" aria-label="Architecture diagram (stacked)" xmlns="http://www.w3.org/2000/svg">',
+        defs % "m",
+    ]
     for i, nid in enumerate(order):
         y = 12 + i * (mh + mg)
         label, sub = nodes[nid][0], nodes[nid][1]
         if i:
-            mp.append(f'<path d="M{12 + mw / 2} {y - mg}L{12 + mw / 2} {y - 3}" stroke="#6d9bff" stroke-width="1.6" marker-end="url(#ahm)"/>')
-        mp.append(node_svg(12, y, label, sub, mw, mh).replace('y="%s"' % (y + 28), 'y="%s"' % (y + 25)).replace('y="%s"' % (y + 50), 'y="%s"' % (y + 45)))
+            mp.append(
+                f'<path d="M{12 + mw / 2} {y - mg}L{12 + mw / 2} {y - 3}" stroke="#6d9bff" stroke-width="1.6" marker-end="url(#ahm)"/>'
+            )
+        mp.append(
+            node_svg(12, y, label, sub, mw, mh)
+            .replace('y="%s"' % (y + 28), 'y="%s"' % (y + 25))
+            .replace('y="%s"' % (y + 50), 'y="%s"' % (y + 45))
+        )
     mp.append("</svg>")
     return f'<div class="fig"><div class="desk">{build("d")}</div><div class="mob">{"".join(mp)}</div></div>'
 
 
 OG_BASE = "https://rag-retrieval-eval.vercel.app"
 
+FONT_LINKS = (
+    '<link rel="preconnect" href="https://fonts.googleapis.com">'
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+    '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">'
+)
 
-def page(*, repo, title, tagline, lede, sections, desc, kicker=None, extra_links=()):
+
+def page(
+    *,
+    repo,
+    title,
+    tagline,
+    lede,
+    sections,
+    desc,
+    kicker=None,
+    extra_links=(),
+    hero_html=None,
+    nav_extra=(),
+):
     gh = f"https://github.com/cdtalley/{repo}"
     links = "".join(f'<a class="btn" href="{esc(u)}">{esc(t)}</a>' for t, u in extra_links)
+    nav_bits = "".join(f'<a href="{esc(u)}">{esc(t)}</a>' for t, u in nav_extra)
+    if hero_html is None:
+        hero = f"""<header class="hero"><div class="wrap">
+<div class="kicker">{esc(kicker or repo)}</div>
+<h1>{esc(tagline)}</h1>
+<p class="lede">{lede}</p>
+<div class="btns"><a class="btn p" href="{gh}">View source on GitHub</a><a class="btn" href="{PORTFOLIO}">More work: draketalley.ai</a>{links}</div>
+</div></header>"""
+    else:
+        hero = hero_html
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)} | {AUTHOR}</title>
 <meta name="description" content="{esc(desc)}">
-<meta name="theme-color" content="#05070c">
+<meta name="theme-color" content="#07080b">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}">
 <meta property="og:type" content="website"><meta property="og:url" content="{OG_BASE}/">
 <meta property="og:image" content="{OG_BASE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{esc(title)}"><meta name="twitter:description" content="{esc(desc)}"><meta name="twitter:image" content="{OG_BASE}/og.png">
 <link rel="canonical" href="{OG_BASE}/">
+{FONT_LINKS}
 <style>{CSS}</style></head>
 <body>
 <nav><div class="wrap"><a class="brand" href="{PORTFOLIO}">{AUTHOR}</a>
-<div class="l"><a href="#results">Results</a><a href="#run">Run it</a><a href="{gh}">GitHub</a><a href="{PORTFOLIO}">draketalley.ai</a></div></div></nav>
-<header class="hero"><div class="wrap">
-<div class="kicker">{esc(kicker or repo)}</div>
-<h1>{esc(tagline)}</h1>
-<p class="lede">{lede}</p>
-<div class="btns"><a class="btn p" href="{gh}">View source on GitHub</a><a class="btn" href="{PORTFOLIO}">More work: draketalley.ai</a>{links}</div>
-</div></header>
+<div class="l">{nav_bits}<a href="#lab">Eval lab</a><a href="#plain">Plain language</a><a href="#results">Scorecard</a><a href="#arch">Architecture</a><a href="#build">For your team</a><a href="{gh}">GitHub</a><a href="{PORTFOLIO}">draketalley.ai</a></div></div></nav>
+{hero}
 <main><div class="wrap">
 {sections}
 </div></main>
@@ -250,7 +326,7 @@ def _favicon_ico() -> bytes:
     import struct
 
     w = h = 16
-    bg, accent = (10, 15, 26), (109, 155, 255)
+    bg, accent = (15, 18, 25), (109, 155, 255)
     glyph = _GLYPHS["R"]
     rows = []
     for y in range(h):
