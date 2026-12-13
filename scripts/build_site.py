@@ -178,7 +178,7 @@ EXTRA_CSS = """
 .stat .mean{color:#c4cad8;font-size:12.5px;line-height:1.4;margin-top:8px}
 .pitch{padding:22px 0 0}
 .pitch-kicker{font:11px/1.3 var(--mono);color:var(--accent);letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
-.pitch h1{font-size:clamp(28px,4.6vw,40px);line-height:1.08;margin:0 0 8px;letter-spacing:-.03em;font-weight:600;max-width:18ch}
+.pitch h1{font-size:clamp(28px,4.6vw,40px);line-height:1.08;margin:0 0 8px;letter-spacing:-.03em;font-weight:600;max-width:22ch}
 .pitch .problem{font-size:clamp(15px,1.9vw,18px);color:#d7dce8;max-width:40rem;margin:0 0 6px;line-height:1.4}
 .pitch .point{font-size:13.5px;color:var(--muted);max-width:44rem;margin:0 0 14px;line-height:1.45}
 .pitch-cta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
@@ -217,6 +217,7 @@ EXTRA_CSS = """
 .pipe-step .d{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.3}
 .payoff{display:none;margin:0;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--warn-soft)}
 .payoff.show{display:block}
+.top1:empty,.payoff:empty{display:none}
 .payoff strong{color:var(--fg)}
 .payoff p{margin:0;font-size:13px;line-height:1.4;color:#e4c48a}
 .top1{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-bottom:1px solid var(--border)}
@@ -345,7 +346,11 @@ LAB_JS = r"""
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
   }
-  function mrrPlain(mrr, rank){
+  function mrrPlain(mrr, rank, q){
+    if(q && q.failure_case){
+      if(mrr === 0) return 'No labeled answer exists for this ask — refusal is the correct outcome.';
+      return 'Failure case: the corpus has no labeled answer for this question.';
+    }
     if(rank === 1) return 'MRR 1.000 means the labeled chunk ranked first.';
     if(mrr >= 0.9) return 'The labeled chunk is almost always near the top.';
     if(mrr >= 0.7) return 'Right chunk is often near the top, not always first.';
@@ -368,17 +373,21 @@ LAB_JS = r"""
   }
   function renderMetrics(q, animate){
     const names = ['bm25','dense','hybrid'];
-    let best = 'hybrid', bestMrr = -1;
-    names.forEach(name => { const mrr = q.approaches[name].metrics.mrr; if(mrr > bestMrr){ bestMrr = mrr; best = name; }});
+    const mrrs = names.map(n => q.approaches[n].metrics.mrr);
+    const bestMrr = Math.max(...mrrs);
+    const winners = names.filter(n => q.approaches[n].metrics.mrr === bestMrr);
+    const tied = winners.length > 1;
     names.forEach(name => {
       const m = q.approaches[name].metrics;
       const rr = relevantRank(q.approaches[name].hits);
       const el = metricEls[name];
-      const win = name === best ? '<span class="winner">best on this query</span>' : '';
+      let win = '';
+      if(!tied && name === winners[0]) win = '<span class="winner">best on this query</span>';
+      else if(tied && winners.includes(name)) win = '<span class="winner">tied</span>';
       el.innerHTML =
         '<div class="name">'+esc(name)+' '+win+'</div>'+
         '<div class="big">'+(animate ? '0.000' : fmt(m.mrr))+'</div>'+
-        '<div class="plain">'+esc(mrrPlain(m.mrr, rr))+'</div>'+
+        '<div class="plain">'+esc(mrrPlain(m.mrr, rr, q))+'</div>'+
         '<div class="subm"><span title="Share of labeled chunks found in the top 5">R@5 '+fmt(m['recall@5'])+' (in top 5)</span>'+
         '<span title="Ranking quality in the top 10">nDCG@10 '+fmt(m['ndcg@10'])+' (top-10 quality)</span></div>';
       if(animate){
@@ -391,11 +400,11 @@ LAB_JS = r"""
         })(start);
       }
     });
-    const max = Math.max(0.001, ...names.map(n => q.approaches[n].metrics.mrr));
+    const max = Math.max(0.001, ...mrrs);
     chartEl.innerHTML = names.map(name => {
       const v = q.approaches[name].metrics.mrr;
       const w = Math.max(2, 100 * v / max);
-      const color = name === best ? '#6d9bff' : (v < bestMrr && name === 'bm25' ? '#e0707a' : '#8fb3ff');
+      const color = (!tied && name === winners[0]) ? '#6d9bff' : '#8fb3ff';
       return '<div class="br"><div class="bl">'+esc(name)+'</div><div class="bt"><div class="bf" style="width:'+(animate?0:w)+'%;background:'+color+'" data-w="'+w+'"></div></div><div class="bv">'+fmt(v)+'</div></div>';
     }).join('');
     if(animate) requestAnimationFrame(() => chartEl.querySelectorAll('.bf').forEach(bf => { bf.style.width = bf.getAttribute('data-w') + '%'; }));
@@ -437,8 +446,10 @@ LAB_JS = r"""
   }
   function renderApproaches(q, reveal){
     const names = ['bm25','dense','hybrid'];
-    let best = 'hybrid', bestMrr = -1;
-    names.forEach(name => { const mrr = q.approaches[name].metrics.mrr; if(mrr > bestMrr){ bestMrr = mrr; best = name; }});
+    const mrrs = names.map(n => q.approaches[n].metrics.mrr);
+    const bestMrr = Math.max(...mrrs);
+    const winners = names.filter(n => q.approaches[n].metrics.mrr === bestMrr);
+    const tied = winners.length > 1;
     if(!reveal){
       grid.innerHTML = names.map(name => '<div class="approach"><h3>'+esc(name)+'</h3><p class="skeleton">Waiting for retrieval…</p></div>').join('');
       return;
@@ -454,7 +465,9 @@ LAB_JS = r"""
           '<p class="title">'+esc(h.title)+tag+'</p><p class="txt">'+esc(h.text)+'</p></div>';
       }).join('');
       const g = a.grounded_answer;
-      const win = name === best ? '<span class="winner">best MRR</span>' : '';
+      let win = '';
+      if(!tied && name === winners[0]) win = '<span class="winner">best MRR</span>';
+      else if(tied && winners.includes(name)) win = '<span class="winner">tied</span>';
       return '<div class="approach"><h3>'+esc(name)+win+'</h3>'+hits+
         '<div class="ground"><div class="gstatus '+(g.grounded?'ok':'no')+'">'+(g.grounded?'grounded':'not grounded')+' · '+esc(g.reason)+'</div>'+esc(g.answer)+'</div></div>';
     }).join('');
@@ -479,13 +492,17 @@ LAB_JS = r"""
   }
   function idle(q){
     payoff.classList.remove('show');
+    payoff.innerHTML = '';
     setSteps(-1, -1);
     renderQuery(q);
-    renderMetrics(q, false);
-    renderTop1(q, true);
-    renderBeforeAfter(q);
-    renderApproaches(q, true);
-    say('Press <strong>Run the demo</strong> — ~15s guided replay, no API keys.', '');
+    Object.keys(metricEls).forEach(name => {
+      metricEls[name].innerHTML = '<div class="name">'+esc(name)+'</div><div class="big">—</div><div class="plain">Run the demo to score this query.</div>';
+    });
+    chartEl.innerHTML = '<p class="skeleton">Scores appear after the run.</p>';
+    renderTop1(q, false);
+    baEl.innerHTML = '';
+    renderApproaches(q, false);
+    say('Press <strong>Run the demo</strong> — ~14s guided replay, no API keys.', '');
     statusEl.textContent = 'Ready · synthetic data from docs/interactive.json';
   }
   function run(q, guided){
