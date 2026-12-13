@@ -4,12 +4,19 @@
 
 **[Live demo: https://rag-retrieval-eval.vercel.app](https://rag-retrieval-eval.vercel.app)** (results from this repo's committed synthetic-data run)
 
+[![Live demo page: top of the page, desktop](docs/demo-screenshot.png)](https://rag-retrieval-eval.vercel.app)
+
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+[![CI](https://github.com/cdtalley/rag-retrieval-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/cdtalley/rag-retrieval-eval/actions/workflows/ci.yml)
 
 ![Results on the synthetic lab-ops corpus: hybrid MRR 1.000, dense 0.976, BM25 0.952, with MRR and nDCG@10 by approach (synthetic data)](docs/demo_results.png)
 
 Most RAG demos show a chatbot. This one measures whether the right chunks come back. It builds a labeled synthetic lab-ops corpus, chunks it, runs three retrievers, scores them, and grounds answers with citations (or refuses when retrieval cannot support the answer).
+
+## In plain language
+
+AI assistants that answer from company documents are only as good as the passages they find first, yet most demos never measure that step. This project builds a made-up set of lab documents with known right answers and compares three ways of searching it: keyword matching, meaning-based search, and a blend of both. On this synthetic set the blend put the right passage first on every question (a score of 1.000), ahead of meaning-based search (0.976) and keyword matching (0.952). A team can use the same method to tell whether a bad answer came from the search step or from the AI writing the reply.
 
 ## The business problem
 
