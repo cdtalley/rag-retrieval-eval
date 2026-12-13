@@ -115,9 +115,13 @@ def evaluate_pipeline(pipe: Pipeline, *, k: int = 10) -> dict[str, Any]:
         )
 
     aggregate = {name: mean_metrics(rows).as_dict() for name, rows in per_approach_metrics.items()}
-    # Per-kind breakdown (exclude failure)
+    # Per-kind breakdown (exclude failure). Order is stable for the report.
     by_kind: dict[str, dict[str, dict[str, float]]] = {}
-    for kind in ("keyword", "paraphrase"):
+    present_kinds = {qr["kind"] for qr in query_rows if not qr["failure_case"]}
+    preferred = ("keyword", "paraphrase", "adversarial")
+    kind_order = [k for k in preferred if k in present_kinds]
+    kind_order += sorted(present_kinds - set(kind_order))
+    for kind in kind_order:
         by_kind[kind] = {}
         for name in pipe.approaches:
             rows = [

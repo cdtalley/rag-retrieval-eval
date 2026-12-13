@@ -105,7 +105,7 @@ for name in ("bm25", "dense", "hybrid"):
 metric_tbl = table(metric_headers, metric_rows, numeric=(1, 2, 3, 4, 5))
 
 kind_rows = []
-for kind in ("keyword", "paraphrase"):
+for kind in R["by_kind"]:
     for name in ("bm25", "dense", "hybrid"):
         m = R["by_kind"][kind][name]
         kind_rows.append(
@@ -129,13 +129,15 @@ for loss in R["where_approaches_lose"]:
         f"<li><code>{loss['approach']}</code> MRR {loss['mrr']:.4f} "
         f"(best {loss['best_mrr']:.4f}, gap {loss['gap']:.4f})</li>"
     )
-para = R["by_kind"]["paraphrase"]
-lose_bits.append(
-    "<li>On paraphrase queries, dense beats hybrid on "
-    f"recall@10 ({para['dense']['recall@10']:.4f} vs {para['hybrid']['recall@10']:.4f}) "
-    f"and nDCG@10 ({para['dense']['ndcg@10']:.4f} vs {para['hybrid']['ndcg@10']:.4f}): "
-    "RRF can dilute a strong dense ranking when BM25 is weak.</li>"
-)
+para = R["by_kind"].get("paraphrase")
+if para is not None:
+    lose_bits.append(
+        "<li>On paraphrase queries, dense recall@10 is "
+        f"{para['dense']['recall@10']:.4f} and hybrid recall@10 is "
+        f"{para['hybrid']['recall@10']:.4f}. Dense nDCG@10 is "
+        f"{para['dense']['ndcg@10']:.4f} and hybrid nDCG@10 is "
+        f"{para['hybrid']['ndcg@10']:.4f}.</li>"
+    )
 lose_html = "<ul class='tight'>" + "".join(lose_bits) + "</ul>"
 
 fail = next(q for q in R["queries"] if q["failure_case"])
@@ -179,7 +181,7 @@ INTERACTIVE_JS = r"""
   }
 
   function render(q){
-    const kindClass = q.failure_case ? 'fail' : (q.kind === 'paraphrase' ? 'para' : 'key');
+    const kindClass = q.failure_case ? 'fail' : (q.kind === 'paraphrase' ? 'para' : (q.kind === 'adversarial' ? 'fail' : 'key'));
     meta.innerHTML = '<span class="badge '+kindClass+'">'+esc(q.failure_case ? 'failure case' : q.kind)+'</span>'
       + (q.notes ? esc(q.notes) : '');
     const names = ['bm25','dense','hybrid'];

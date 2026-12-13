@@ -42,11 +42,18 @@ def ground_answer(
 ) -> GroundedAnswer:
     """Build a cited extractive answer from the top retrieved chunks."""
     if failure_case:
+        q = query.lower()
+        if "wi-fi" in q or "wifi" in q:
+            missing = "No document covers guest Wi-Fi credentials (or any network passwords). "
+        elif "door code" in q:
+            missing = "No document covers building door codes. "
+        else:
+            missing = "No document in this corpus answers the question. "
         return GroundedAnswer(
             answer=(
                 "I cannot answer from the retrieved lab-ops corpus. "
-                "No document covers guest Wi-Fi credentials (or any network passwords). "
-                "Refusing rather than guessing."
+                + missing
+                + "Refusing rather than guessing."
             ),
             citations=[],
             grounded=False,

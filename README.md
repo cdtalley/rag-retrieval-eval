@@ -10,13 +10,13 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 [![CI](https://github.com/cdtalley/rag-retrieval-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/cdtalley/rag-retrieval-eval/actions/workflows/ci.yml)
 
-![Results on the synthetic lab-ops corpus: hybrid MRR 1.000, dense 0.976, BM25 0.952, with MRR and nDCG@10 by approach (synthetic data)](docs/demo_results.png)
+![Results on the synthetic lab-ops corpus: hybrid MRR 0.750, dense 0.725, BM25 0.650 (MiniLM, synthetic data)](docs/demo_results.png)
 
 Most RAG demos show a chatbot. This one measures whether the right chunks come back. It builds a labeled synthetic lab-ops corpus, chunks it, runs three retrievers, scores them, and grounds answers with citations (or refuses when retrieval cannot support the answer).
 
 ## In plain language
 
-AI assistants that answer from company documents are only as good as the passages they find first, yet most demos never measure that step. This project builds a made-up set of lab documents with known right answers and compares three ways of searching it: keyword matching, meaning-based search, and a blend of both. On this synthetic set the blend put the right passage first on every question (a score of 1.000), ahead of meaning-based search (0.976) and keyword matching (0.952). A team can use the same method to tell whether a bad answer came from the search step or from the AI writing the reply.
+AI assistants that answer from company documents are only as good as the passages they find first, yet most demos never measure that step. This project builds a made-up set of lab documents, including superseded drafts that reuse the same jargon, and compares keyword search, meaning-based search, and a blend. On this synthetic set the right passage is usually somewhere in the top 10 (recall@10 is 0.983 for all three), but it is often not first: hybrid MRR is 0.750, dense 0.725, and BM25 0.650. On questions that quote the wrong draft, MRR falls to about 0.38–0.44. A team can use the same method to tell whether a bad answer came from the search step or from the AI writing the reply.
 
 ## The business problem
 
@@ -47,7 +47,7 @@ flowchart LR
 
 | Module | What it does |
 |---|---|
-| `corpus.py` | 18 synthetic lab-ops documents, each labeled `[SYNTHETIC]`. |
+| `corpus.py` | 26 synthetic lab-ops documents, including superseded drafts and memos, each labeled `[SYNTHETIC]`. |
 | `chunking.py` | Sentence-packed windows (~420 chars, 60 overlap). |
 | `bm25.py` | Okapi BM25, pure Python. |
 | `dense.py` | MiniLM-L6-v2 via fastembed ONNX; deterministic hashed trigram fallback if the model cannot load. |
@@ -58,40 +58,49 @@ flowchart LR
 
 ## Results (synthetic data)
 
-Everything below is from `rag-retrieval-eval demo --dense auto` on this box. Dense backend: **fastembed** / `sentence-transformers/all-MiniLM-L6-v2`. Corpus: 18 documents → 33 chunks. 21 labeled queries scored; 1 intentional failure case excluded from aggregates. Raw output: [`docs/results.json`](docs/results.json). Report: [`docs/report.md`](docs/report.md).
+Everything below is from `rag-retrieval-eval demo --dense fastembed` in this repo. Dense backend: **fastembed** / `sentence-transformers/all-MiniLM-L6-v2`. Corpus: 26 documents → 47 chunks. 30 labeled queries scored; 2 intentional failure cases excluded from aggregates. The corpus includes superseded drafts, a Slack export, a vendor brochure, and an unadopted memo that reuse SOP jargon with the wrong numbers. Raw output: [`docs/results.json`](docs/results.json). Report: [`docs/report.md`](docs/report.md).
+
+CI runs the same suite with `--dense hash` (no model download). Hash aggregate MRR is lower for the dense arm (0.6315) than MiniLM (0.7250). The table below is the MiniLM run.
 
 ### Aggregate
 
 | Approach | Recall@5 | Recall@10 | MRR | nDCG@5 | nDCG@10 |
 |---|---:|---:|---:|---:|---:|
-| bm25 | 0.9762 | 0.9762 | 0.9524 | 0.9464 | 0.9464 |
-| dense | 0.9762 | **1.0000** | 0.9762 | 0.9595 | 0.9680 |
-| hybrid | 0.9762 | 0.9762 | **1.0000** | **0.9787** | **0.9787** |
+| bm25 | 0.9833 | 0.9833 | 0.6500 | 0.7214 | 0.7214 |
+| dense | 0.9833 | 0.9833 | 0.7250 | 0.7811 | 0.7811 |
+| hybrid | 0.9833 | 0.9833 | **0.7500** | **0.8007** | **0.8007** |
 
-Best by MRR: **hybrid**. Best by nDCG@10: **hybrid**.
+Best by MRR: **hybrid**. Best by nDCG@10: **hybrid**. Recall@10 is high because the right chunk is usually in the top 10. MRR is not, because a distractor often ranks first.
 
 ### Where approaches lose
 
-- **bm25** MRR 0.9524 vs hybrid 1.0000 (gap 0.0476). On paraphrase queries BM25 MRR drops to 0.9000 and nDCG@10 to 0.8488.
-- **dense** MRR 0.9762 vs hybrid 1.0000 (gap 0.0238). On the exact-jargon query about the TIC CV% threshold, dense ranked the labeled chunk second (MRR 0.50) while BM25 and hybrid put it first.
-- **hybrid** wins the aggregate but loses on paraphrase **recall@10** and **nDCG@10** to dense alone (1.0000 / 0.9393 vs hybrid 0.9000 / 0.9103). RRF can dilute a strong dense ranking when BM25 is weak on that query.
+- **bm25** MRR 0.6500 vs hybrid 0.7500 (gap 0.1000). On adversarial queries that quote a withdrawn number, BM25 MRR is 0.3796.
+- **dense** MRR 0.7250 vs hybrid 0.7500 (gap 0.0250). On those same adversarial queries, dense MRR is 0.4167.
+- **hybrid** leads the aggregate. On paraphrase queries it does not: dense MRR 0.9000 and nDCG@10 0.8384 versus hybrid 0.8000 and 0.7687. Reciprocal rank fusion can dilute a strong dense ranking when BM25 is weak on that query.
 
-### Keyword vs paraphrase
+### Keyword, paraphrase, and adversarial
 
 | Query kind | Approach | Recall@5 | MRR | nDCG@10 |
 |---|---|---:|---:|---:|
-| keyword | bm25 | 1.0000 | 0.9688 | 0.9769 |
-| keyword | dense | 1.0000 | 0.9688 | 0.9769 |
-| keyword | hybrid | 1.0000 | 1.0000 | 1.0000 |
-| paraphrase | bm25 | 0.9000 | 0.9000 | 0.8488 |
-| paraphrase | dense | 0.9000 | 1.0000 | 0.9393 |
-| paraphrase | hybrid | 0.9000 | 1.0000 | 0.9103 |
+| keyword | bm25 | 1.0000 | 0.7396 | 0.8073 |
+| keyword | dense | 1.0000 | 0.8438 | 0.8847 |
+| keyword | hybrid | 1.0000 | 0.9062 | 0.9308 |
+| paraphrase | bm25 | 0.9000 | 0.8500 | 0.7804 |
+| paraphrase | dense | 0.9000 | 0.9000 | 0.8384 |
+| paraphrase | hybrid | 0.9000 | 0.8000 | 0.7687 |
+| adversarial | bm25 | 1.0000 | 0.3796 | 0.5359 |
+| adversarial | dense | 1.0000 | 0.4167 | 0.5650 |
+| adversarial | hybrid | 1.0000 | 0.4444 | 0.5873 |
 
-### Intentional retrieval failure
+Adversarial recall@5 is 1.0000 because the labeled SOP is still inside the top 5. The MRR near 0.4 means a distractor is usually ahead of it.
+
+### Intentional retrieval failures
 
 Query `q_failure_wifi`: "What is the lab guest Wi-Fi password and network name?"
 
-That topic is not in the corpus. Hybrid still returns some chunks (they are irrelevant). Grounding refuses:
+Query `q_failure_door`: "What is the lab building door code for weekend entry?"
+
+Neither topic is in the corpus. Hybrid still returns some chunks. Grounding refuses both. For the Wi-Fi question:
 
 > I cannot answer from the retrieved lab-ops corpus. No document covers guest Wi-Fi credentials (or any network passwords). Refusing rather than guessing.
 
