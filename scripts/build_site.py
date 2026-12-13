@@ -239,6 +239,7 @@ interactive_html = f"""
 """
 
 body = ""
+body += section("plain", "In plain language", "<p>AI assistants that answer from company documents are only as good as the passages they find first, yet most demos never measure that step. This project builds a made-up set of lab documents with known right answers and compares three ways of searching it: keyword matching, meaning-based search, and a blend of both. On this synthetic set the blend put the right passage first on every question (a score of 1.000), ahead of meaning-based search (0.976) and keyword matching (0.952). A team can use the same method to tell whether a bad answer came from the search step or from the AI writing the reply.</p>")
 body += section(
     "what",
     "What it does",
