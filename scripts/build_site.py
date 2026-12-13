@@ -178,9 +178,8 @@ EXTRA_CSS = """
 .stat .mean{color:#c4cad8;font-size:12.5px;line-height:1.4;margin-top:8px}
 .pitch{padding:22px 0 0}
 .pitch-kicker{font:11px/1.3 var(--mono);color:var(--accent);letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
-.pitch h1{font-size:clamp(28px,4.6vw,40px);line-height:1.08;margin:0 0 8px;letter-spacing:-.03em;font-weight:600;max-width:22ch}
-.pitch .problem{font-size:clamp(15px,1.9vw,18px);color:#d7dce8;max-width:40rem;margin:0 0 6px;line-height:1.4}
-.pitch .point{font-size:13.5px;color:var(--muted);max-width:44rem;margin:0 0 14px;line-height:1.45}
+.pitch h1{font-size:clamp(26px,4.2vw,38px);line-height:1.12;margin:0 0 10px;letter-spacing:-.025em;font-weight:600;max-width:40rem}
+.pitch .problem{font-size:15px;color:#c4cad8;max-width:42rem;margin:0 0 14px;line-height:1.45}
 .pitch-cta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
 .pitch-cta .btn.p{min-width:148px;padding:11px 18px;font-weight:600}
 .pitch-note{font-size:11.5px;color:var(--dim);margin:0 0 12px}
@@ -277,7 +276,7 @@ EXTRA_CSS = """
   .q-stage .q-meta{justify-content:flex-start;max-width:none}
 }
 @media(max-width:700px){
-  nav .l a:nth-child(n+3){display:none}
+  nav .l a:nth-child(n+2):nth-child(-n+4){display:none}
 }
 @media(max-width:520px){
   .metric-cards{grid-template-columns:1fr}
@@ -286,7 +285,7 @@ EXTRA_CSS = """
   .before-after{grid-template-columns:1fr}
   .pipe{grid-template-columns:1fr}
   .pipe-step:last-child{grid-column:auto}
-  .pitch h1{max-width:none}
+  .pitch h1{max-width:none;font-size:clamp(22px,7vw,30px)}
   .narrator,.lab-controls,.q-stage,.compare,.pipe,.lab-foot,.payoff{padding-left:12px;padding-right:12px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -434,15 +433,15 @@ LAB_JS = r"""
     const rr = relevantRank(hy.hits);
     const topIsDraft = top && isDistractor(top);
     const left = top
-      ? ('Top-1: <strong>'+esc(top.title)+'</strong>'+(topIsDraft ? ' <span class="draft-tag">superseded / distractor</span>' : '')+(top.relevant ? ' (labeled relevant)' : ' (not the labeled SOP)'))
+      ? ('<strong>'+esc(top.title)+'</strong>'+(topIsDraft ? ' <span class="draft-tag">superseded / distractor</span>' : '')+(top.relevant ? ' (relevant=true)' : ' (relevant=false)'))
       : 'No hits';
     let right;
-    if(q.failure_case) right = 'Nothing in the corpus answers this. Grounding refuses instead of guessing.';
-    else if(rr) right = 'Labeled current SOP is at rank <strong>'+rr+'</strong> for hybrid'+(rr === 1 ? '.' : ' — behind at least one distractor.');
-    else right = 'No labeled relevant chunk in the returned hits.';
+    if(q.failure_case) right = 'No supporting doc in corpus. grounded=false (refuse-closed).';
+    else if(rr) right = 'First labeled hit at rank <strong>'+rr+'</strong> under hybrid'+(rr === 1 ? '.' : ' (distractor(s) above it).');
+    else right = 'No labeled relevant chunk in returned hits.';
     baEl.innerHTML =
-      '<div class="ba"><div class="l">What ranked first</div><div class="v">'+left+'</div></div>'+
-      '<div class="ba"><div class="l">Where the labeled answer is</div><div class="v">'+right+'</div></div>';
+      '<div class="ba"><div class="l">Hybrid rank-1</div><div class="v">'+left+'</div></div>'+
+      '<div class="ba"><div class="l">Labeled SOP rank (hybrid)</div><div class="v">'+right+'</div></div>';
   }
   function renderApproaches(q, reveal){
     const names = ['bm25','dense','hybrid'];
@@ -479,13 +478,13 @@ LAB_JS = r"""
     const draftFirst = top && isDistractor(top) && !top.relevant;
     let msg;
     if(q.failure_case){
-      msg = '<strong>Payoff:</strong> retrieval still returns chunks, but grounding refuses. That is the point of the failure cases — measure the miss instead of inventing an answer.';
+      msg = '<strong>Result:</strong> retrieval still returns chunks; grounding is not grounded. Failure cases exist to measure refuse-closed behavior instead of an invented answer.';
     } else if(draftFirst && rr){
-      msg = '<strong>Payoff:</strong> every approach put a superseded distractor first. The labeled SOP is rank '+rr+' here (MRR '+fmt(hy.metrics.mrr)+'). On the full synthetic set, hybrid MRR is still '+(AGG.hybrid?AGG.hybrid.mrr.toFixed(3):'0.750')+' — the adversarial slice is where rank collapses (hybrid adversarial MRR '+(AGG.adv_hybrid||'0.444')+').';
+      msg = '<strong>Result:</strong> every approach ranked a superseded distractor at 1. Labeled SOP rank='+rr+' (MRR '+fmt(hy.metrics.mrr)+'). Aggregate hybrid MRR on the full synthetic set is '+(AGG.hybrid?AGG.hybrid.mrr.toFixed(3):'0.750')+'; adversarial-slice hybrid MRR is '+(AGG.adv_hybrid||'0.444')+'.';
     } else if(rr === 1){
-      msg = '<strong>Payoff:</strong> the labeled chunk ranked first for hybrid on this query (MRR '+fmt(hy.metrics.mrr)+'). Compare an adversarial chip to see where distractors win top-1.';
+      msg = '<strong>Result:</strong> labeled chunk at rank 1 for hybrid (MRR '+fmt(hy.metrics.mrr)+'). Switch to an adversarial query to inspect distractor top-1 failures.';
     } else {
-      msg = '<strong>Payoff:</strong> hybrid MRR on this query is '+fmt(hy.metrics.mrr)+'. Use the chips to compare keyword, paraphrase, adversarial, and refuse cases.';
+      msg = '<strong>Result:</strong> hybrid MRR on this query is '+fmt(hy.metrics.mrr)+'. Compare keyword / paraphrase / adversarial / failure chips.';
     }
     payoff.innerHTML = '<p>'+msg+'</p>';
     payoff.classList.add('show');
@@ -522,18 +521,18 @@ LAB_JS = r"""
     statusEl.textContent = 'Simulated playback running…';
 
     const story = guided ? [
-      {ms:0, step:0, done:-1, text:'<strong>The ask quotes a withdrawn draft</strong> (5,000). Current SOP says 2,000. Draft or live procedure?'},
-      {ms:2500, step:1, done:0, text:'<strong>Retrieve:</strong> BM25 and dense pull top chunks from 26 synthetic docs (47 chunks).'},
-      {ms:5000, step:2, done:1, text:'<strong>Fuse:</strong> hybrid merges ranks. Watch which title lands at rank 1.', reveal:true},
-      {ms:8000, step:3, done:2, text:'<strong>Ground:</strong> cite chunk ids, or refuse when the corpus cannot support the ask.', ba:true},
-      {ms:10500, step:4, done:3, text:'<strong>Score:</strong> MRR / recall / nDCG on labels — not chat fluency.', score:true},
+      {ms:0, step:0, done:-1, text:'<strong>Labeled query</strong> quotes a superseded draft (5,000 injections). Current SOP target: 2,000. Eval whether retrieval ranks the live procedure.'},
+      {ms:2500, step:1, done:0, text:'<strong>Dual retrieve:</strong> BM25 and dense (MiniLM) return top-k from 26 docs / 47 chunks.'},
+      {ms:5000, step:2, done:1, text:'<strong>Hybrid RRF:</strong> reciprocal rank fusion merges the two lists. Inspect rank-1 titles.', reveal:true},
+      {ms:8000, step:3, done:2, text:'<strong>Extractive grounding:</strong> cite <code>[chunk_id]</code> or refuse when retrieval cannot support the ask.', ba:true},
+      {ms:10500, step:4, done:3, text:'<strong>Metrics:</strong> recall@k, MRR, nDCG@k on author labels — not answer fluency.', score:true},
       {ms:13500, step:-1, done:5, text:'', finish:true}
     ] : [
       {ms:0, step:0, done:-1, text:'Loading labeled query…'},
-      {ms:400, step:1, done:0, text:'Retrieving with BM25 and dense…'},
-      {ms:900, step:2, done:1, text:'Fusing ranks (hybrid RRF)…', reveal:true},
-      {ms:1400, step:3, done:2, text:'Grounding answer…', ba:true},
-      {ms:1900, step:4, done:3, text:'Scoring metrics…', score:true},
+      {ms:400, step:1, done:0, text:'BM25 + dense retrieve…'},
+      {ms:900, step:2, done:1, text:'Hybrid RRF fuse…', reveal:true},
+      {ms:1400, step:3, done:2, text:'Extractive grounding…', ba:true},
+      {ms:1900, step:4, done:3, text:'Computing recall@k / MRR / nDCG@k…', score:true},
       {ms:2500, step:-1, done:5, text:'', finish:true}
     ];
 
@@ -603,10 +602,10 @@ LAB_JS = r"""
 """
 
 chip_labels = {
-    "q_adv_needle_draft": "Guided story · superseded draft",
-    "q_tic_threshold": "Keyword · current SOP",
-    "q_adv_retired_tic": "Adversarial · retired note",
-    "q_failure_wifi": "Failure · should refuse",
+    "q_adv_needle_draft": "adversarial · superseded draft",
+    "q_tic_threshold": "keyword · SOP jargon",
+    "q_adv_retired_tic": "adversarial · retired calibration note",
+    "q_failure_wifi": "failure · refuse-closed grounding",
 }
 starter_chips = "".join(
     f'<button type="button" class="chip" data-qid="{qid}">{chip_labels.get(qid, qid)}</button>'
@@ -626,19 +625,18 @@ agg_js = json.dumps(
 lab_html = f"""
 <style>{EXTRA_CSS}</style>
 <div class="pitch" id="lab-pitch">
-  <p class="pitch-kicker">rag-retrieval-eval · by Drake Talley</p>
-  <h1>Wrong draft, right jargon.</h1>
-  <p class="problem">A superseded draft can rank above the current SOP. Most RAG demos never measure that.</p>
-  <p class="point">Compare BM25, dense, and hybrid on a synthetic lab corpus that includes withdrawn drafts on purpose. Committed scores: hybrid MRR {pct(AGG["hybrid"]["mrr"])}, dense {pct(AGG["dense"]["mrr"])}, BM25 {pct(AGG["bm25"]["mrr"])}.</p>
+  <p class="pitch-kicker">rag-retrieval-eval · Drake Talley</p>
+  <h1>RAG retrieval eval: BM25 vs dense vs hybrid RRF with recall@k, MRR, nDCG@k</h1>
+  <p class="problem">Scores whether the labeled chunk ranks first when superseded drafts reuse the same jargon — synthetic MiniLM run: hybrid MRR {pct(AGG["hybrid"]["mrr"])}, dense {pct(AGG["dense"]["mrr"])}, BM25 {pct(AGG["bm25"]["mrr"])}.</p>
   <div class="pitch-cta">
     <button type="button" class="btn p" id="run-btn">Run the demo</button>
     <a class="btn" href="https://github.com/cdtalley/rag-retrieval-eval">GitHub</a>
     <a class="btn" href="https://www.draketalley.ai">draketalley.ai</a>
   </div>
-  <p class="pitch-note">One click · ~14s guided replay · simulated playback · no API keys</p>
+  <p class="pitch-note">Guided replay of committed eval output · ~14s · simulated · no API keys</p>
 </div>
 
-<section class="lab-shell" id="lab" data-demo="{DEMO_ID}" aria-label="Guided retrieval evaluation demo">
+<section class="lab-shell" id="lab" data-demo="{DEMO_ID}" aria-label="Interactive retrieval evaluation harness">
   <div class="narrator" aria-live="polite">
     <span class="dot" id="narrator-dot" aria-hidden="true"></span>
     <p id="narrator-text">Loading synthetic eval output…</p>
@@ -651,19 +649,19 @@ lab_html = f"""
     </div>
   </div>
   <div class="q-stage">
-    <p class="qlabel">Question</p>
+    <p class="qlabel">Labeled query</p>
     <p class="qtext" id="qtext">…</p>
     <div class="q-meta" id="qmeta"></div>
   </div>
-  <div class="pipe" role="list" aria-label="Evaluation pipeline">
-    <div class="pipe-step" data-step="0" role="listitem"><div class="n">01</div><div class="t">Query</div><div class="d">Labeled ask</div></div>
-    <div class="pipe-step" data-step="1" role="listitem"><div class="n">02</div><div class="t">Retrieve</div><div class="d">BM25 + dense</div></div>
-    <div class="pipe-step" data-step="2" role="listitem"><div class="n">03</div><div class="t">Fuse</div><div class="d">Hybrid ranks</div></div>
-    <div class="pipe-step" data-step="3" role="listitem"><div class="n">04</div><div class="t">Ground</div><div class="d">Cite or refuse</div></div>
-    <div class="pipe-step" data-step="4" role="listitem"><div class="n">05</div><div class="t">Score</div><div class="d">MRR · nDCG</div></div>
+  <div class="pipe" role="list" aria-label="Eval pipeline stages">
+    <div class="pipe-step" data-step="0" role="listitem"><div class="n">01</div><div class="t">Labeled query</div><div class="d">Load q_id + kind</div></div>
+    <div class="pipe-step" data-step="1" role="listitem"><div class="n">02</div><div class="t">Dual retrieve</div><div class="d">BM25 + dense top-k</div></div>
+    <div class="pipe-step" data-step="2" role="listitem"><div class="n">03</div><div class="t">Hybrid RRF</div><div class="d">Reciprocal rank fusion</div></div>
+    <div class="pipe-step" data-step="3" role="listitem"><div class="n">04</div><div class="t">Grounding</div><div class="d">Cite [chunk_id] or refuse</div></div>
+    <div class="pipe-step" data-step="4" role="listitem"><div class="n">05</div><div class="t">Metrics</div><div class="d">recall@k · MRR · nDCG@k</div></div>
   </div>
   <div id="money">
-    <div class="top1" id="top1" aria-label="Rank-1 comparison"></div>
+    <div class="top1" id="top1" aria-label="Rank-1 comparison by approach"></div>
     <div class="payoff" id="payoff"></div>
     <div class="metrics-board">
       <div class="metric-cards">
@@ -679,15 +677,15 @@ lab_html = f"""
   </div>
   <div class="compare">
     <div class="compare-head">
-      <h3>Full top hits</h3>
-      <span class="hint">Superseded drafts highlighted in amber</span>
+      <h3>Top-k hits by approach</h3>
+      <span class="hint">Superseded / distractor chunks marked</span>
     </div>
     <div class="approach-grid" id="approach-grid"></div>
     <div class="before-after" id="before-after"></div>
   </div>
   <div class="lab-foot">
     <span id="run-status">Ready</span>
-    <span>{R["corpus"]["n_documents"]} docs → {R["corpus"]["n_chunks"]} chunks · {R["n_queries_scored"]} scored queries · dense: {DENSE["backend"]}</span>
+    <span>{R["corpus"]["n_documents"]} docs → {R["corpus"]["n_chunks"]} chunks · {R["n_queries_scored"]} scored queries · dense: {DENSE["backend"]} / {DENSE["model_id"]}</span>
   </div>
 </section>
 <script>window.__RAG_AGG__={agg_js};</script>
@@ -735,32 +733,33 @@ body += section(
 )
 body += section(
     "results",
-    "Aggregate results",
+    "Aggregate scorecard: recall@k, MRR, nDCG@k",
     hero_stats + f"<p>Scored on {R['n_queries_scored']} labeled queries "
     f"({R['corpus']['n_documents']} docs → {R['corpus']['n_chunks']} chunks), "
     f"excluding {R['n_failure_cases']} intentional failure cases. "
     f"Best by MRR: <strong>{R['best_by_mrr']}</strong>. "
     f"Best by nDCG@10: <strong>{R['best_by_ndcg@10']}</strong>. "
-    f"MRR is the mean of 1/rank of the first labeled chunk — so 1.000 means first place, "
-    f"0.500 means second, 0.333 means third.</p>"
+    f"MRR = mean of 1/rank for the first labeled chunk (1.000 = rank 1, 0.500 = rank 2, "
+    f"0.333 = rank 3). recall@k = fraction of labeled chunks found in the top k. "
+    f"nDCG@k = discounted cumulative gain over graded labels in the top k.</p>"
     + chart_card(
         "MRR by approach",
         mrr_svg,
-        "Higher means the labeled passage ranked closer to the top on average.",
+        "Mean reciprocal rank of the first labeled chunk; higher = closer to rank 1 on average.",
     )
     + chart_card(
         "nDCG@10 by approach",
         ndcg_svg,
-        "Discounted ranking quality inside the top 10 using graded labels.",
+        "Normalized discounted cumulative gain at 10 with graded relevance labels.",
     )
     + metric_tbl
-    + "<h3>Where approaches lose</h3>"
+    + "<h3>Per-approach MRR gaps vs best</h3>"
     + lose_html
-    + "<h3>Keyword, paraphrase, and adversarial</h3>"
-    + "<p>Keyword queries reuse SOP jargon. Paraphrase queries avoid the exact terms so "
-    "lexical matching has to work harder. Adversarial queries quote a superseded number.</p>"
+    + "<h3>Metrics by query kind (keyword / paraphrase / adversarial)</h3>"
+    + "<p>Keyword queries reuse SOP jargon. Paraphrase queries avoid exact terms so lexical "
+    "matching is harder. Adversarial queries quote a superseded number from a withdrawn draft.</p>"
     + kind_tbl
-    + "<h3>Intentional retrieval failures</h3>"
+    + "<h3>Intentional retrieval failures (refuse-closed grounding)</h3>"
     + "".join(
         f"<p>Query <code>{q['id']}</code>: {q['text']}</p>"
         f"<p>Hybrid grounded={str(q['approaches']['hybrid']['grounded_answer']['grounded']).lower()}. "
@@ -773,13 +772,13 @@ body += section(
 )
 body += section(
     "arch",
-    "Architecture",
+    "System architecture",
     arch + f"<p>Dense backend for the committed results: <code>{DENSE['backend']}</code> / "
     f"<code>{DENSE['model_id']}</code>. {DENSE['note']}</p>",
 )
 body += section(
     "run",
-    "Run it locally",
+    "Local reproduction",
     code(
         "git clone https://github.com/cdtalley/rag-retrieval-eval.git\n"
         "cd rag-retrieval-eval\n"
@@ -800,31 +799,30 @@ body += section(
 )
 body += section(
     "limits",
-    "Limits",
+    "Limitations",
     "<ul class='tight'>"
     "<li>Synthetic corpus and author-written labels, not a client gold set.</li>"
     "<li>Extractive grounding uses query-sentence overlap; it is not an LLM generator.</li>"
     "<li>Metrics describe this corpus and these queries only.</li>"
-    "<li>Hybrid helps when the two rankers disagree; it is not guaranteed to dominate.</li>"
+    "<li>Hybrid RRF helps when the two rankers disagree; it is not guaranteed to dominate.</li>"
     "<li>The live demo replays committed eval output in the browser; it does not re-embed.</li>"
     "</ul>",
 )
 
 html_text = page(
     repo="rag-retrieval-eval",
-    title="rag-retrieval-eval: measured retrieval for RAG",
-    tagline="Wrong draft, right jargon.",
+    title="RAG retrieval eval: BM25 vs dense vs hybrid RRF",
+    tagline="RAG retrieval eval: BM25 vs dense vs hybrid RRF with recall@k, MRR, nDCG@k",
     lede=(
-        "Compare BM25, dense, and hybrid on a synthetic lab-ops corpus. "
-        "Superseded drafts are in the index on purpose."
+        "Scores whether the labeled chunk ranks first when superseded drafts reuse the same jargon."
     ),
     sections=body,
     desc=(
-        "Interactive RAG retrieval eval: BM25 vs dense vs hybrid on a synthetic corpus "
-        "with superseded-draft adversaries. Hybrid MRR 0.750, dense 0.725, BM25 0.650. "
+        "RAG retrieval eval harness: BM25 vs dense vs hybrid RRF on a synthetic corpus with "
+        "superseded-draft adversaries. Hybrid MRR 0.750, dense 0.725, BM25 0.650. "
         "By Drake Talley."
     ),
-    kicker="rag-retrieval-eval / live demo",
+    kicker="rag-retrieval-eval",
     hero_html=hero_html,
 )
 

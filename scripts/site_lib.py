@@ -295,7 +295,7 @@ def page(
 <style>{CSS}</style></head>
 <body>
 <nav><div class="wrap"><a class="brand" href="{PORTFOLIO}">{AUTHOR}</a>
-<div class="l">{nav_bits}<a href="#lab">Demo</a><a href="#plain">Plain language</a><a href="#results">Results</a><a href="#build">For your team</a><a href="{gh}">GitHub</a><a href="{PORTFOLIO}">draketalley.ai</a></div></div></nav>
+<div class="l">{nav_bits}<a href="#lab">Eval lab</a><a href="#plain">Plain language</a><a href="#results">Scorecard</a><a href="#arch">Architecture</a><a href="#build">For your team</a><a href="{gh}">GitHub</a><a href="{PORTFOLIO}">draketalley.ai</a></div></div></nav>
 {hero}
 <main><div class="wrap">
 {sections}
