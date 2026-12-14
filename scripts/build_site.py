@@ -183,6 +183,17 @@ EXTRA_CSS = """
 .pitch-cta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
 .pitch-cta .btn.p{min-width:148px;padding:11px 18px;font-weight:600}
 .pitch-note{font-size:11.5px;color:var(--dim);margin:0 0 12px}
+.client-story{margin:0 0 14px;border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden}
+.client-story .cs-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border)}
+.client-story .cs-title{margin:0;font-size:13px;font-weight:600;letter-spacing:-.01em}
+.client-story .cs-tag{font:10px/1.3 var(--mono);color:var(--warn);border:1px solid #3a2f18;background:var(--warn-soft);padding:2px 7px;border-radius:4px}
+.cs-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.cs-cell{padding:12px 14px;border-right:1px solid var(--border);min-width:0}
+.cs-cell:last-child{border-right:0}
+.cs-cell .cs-k{font:10px/1.2 var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
+.cs-cell p{margin:0;font-size:13px;line-height:1.4;color:#c4cad8}
+.cs-roles{padding:9px 14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);line-height:1.4}
+.cs-roles strong{color:var(--fg);font-weight:600}
 .lab-shell{border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden}
 .narrator{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-bottom:1px solid var(--border);background:rgba(109,155,255,.06)}
 .narrator .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-top:6px;flex:0 0 auto;box-shadow:0 0 0 3px rgba(109,155,255,.15)}
@@ -270,6 +281,9 @@ EXTRA_CSS = """
   .approach-grid,.top1{grid-template-columns:1fr}
   .top1-card{border-right:0;border-bottom:1px solid var(--border)}
   .top1-card:last-child{border-bottom:0}
+  .cs-grid{grid-template-columns:1fr 1fr}
+  .cs-cell:nth-child(2){border-right:0}
+  .cs-cell:nth-child(n+3){border-top:1px solid var(--border)}
   .pipe{grid-template-columns:1fr 1fr}
   .pipe-step:last-child{grid-column:1/-1}
   .q-stage{grid-template-columns:1fr}
@@ -283,6 +297,10 @@ EXTRA_CSS = """
   .mcard{border-right:0;border-bottom:1px solid var(--border)}
   .mcard:last-child{border-bottom:0}
   .before-after{grid-template-columns:1fr}
+  .cs-grid{grid-template-columns:1fr}
+  .cs-cell{border-right:0;border-bottom:1px solid var(--border)}
+  .cs-cell:last-child{border-bottom:0}
+  .cs-cell:nth-child(n+3){border-top:0}
   .pipe{grid-template-columns:1fr}
   .pipe-step:last-child{grid-column:auto}
   .pitch h1{max-width:none;font-size:clamp(22px,7vw,30px)}
@@ -521,18 +539,18 @@ LAB_JS = r"""
     statusEl.textContent = 'Simulated playback running…';
 
     const story = guided ? [
-      {ms:0, step:0, done:-1, text:'<strong>Labeled query</strong> quotes a superseded draft (5,000 injections). Current SOP target: 2,000. Eval whether retrieval ranks the live procedure.'},
-      {ms:2500, step:1, done:0, text:'<strong>Dual retrieve:</strong> BM25 and dense (MiniLM) return top-k from 26 docs / 47 chunks.'},
-      {ms:5000, step:2, done:1, text:'<strong>Hybrid RRF:</strong> reciprocal rank fusion merges the two lists. Inspect rank-1 titles.', reveal:true},
-      {ms:8000, step:3, done:2, text:'<strong>Extractive grounding:</strong> cite <code>[chunk_id]</code> or refuse when retrieval cannot support the ask.', ba:true},
-      {ms:10500, step:4, done:3, text:'<strong>Metrics:</strong> recall@k, MRR, nDCG@k on author labels — not answer fluency.', score:true},
+      {ms:0, step:0, done:-1, text:'<strong>Problem:</strong> the ask quotes a superseded draft (5,000 injections). Current SOP is 2,000. Will retrieval rank the live procedure or the withdrawn text?'},
+      {ms:2500, step:1, done:0, text:'<strong>System — retrieve:</strong> BM25 and dense (MiniLM) return top-k from 26 synthetic docs / 47 chunks.'},
+      {ms:5000, step:2, done:1, text:'<strong>System — fuse:</strong> hybrid RRF merges the two lists. Rank-1 titles show whether a distractor won.', reveal:true},
+      {ms:8000, step:3, done:2, text:'<strong>System — ground:</strong> extractive answer cites <code>[chunk_id]</code>, or refuses when retrieval cannot support the ask.', ba:true},
+      {ms:10500, step:4, done:3, text:'<strong>Result:</strong> recall@k, MRR, and nDCG@k on labels. Rank collapse is the measured failure mode — not chat fluency.', score:true},
       {ms:13500, step:-1, done:5, text:'', finish:true}
     ] : [
-      {ms:0, step:0, done:-1, text:'Loading labeled query…'},
-      {ms:400, step:1, done:0, text:'BM25 + dense retrieve…'},
-      {ms:900, step:2, done:1, text:'Hybrid RRF fuse…', reveal:true},
-      {ms:1400, step:3, done:2, text:'Extractive grounding…', ba:true},
-      {ms:1900, step:4, done:3, text:'Computing recall@k / MRR / nDCG@k…', score:true},
+      {ms:0, step:0, done:-1, text:'Problem: loading labeled query…'},
+      {ms:400, step:1, done:0, text:'System: BM25 + dense retrieve…'},
+      {ms:900, step:2, done:1, text:'System: hybrid RRF fuse…', reveal:true},
+      {ms:1400, step:3, done:2, text:'System: extractive grounding…', ba:true},
+      {ms:1900, step:4, done:3, text:'Result: recall@k / MRR / nDCG@k…', score:true},
       {ms:2500, step:-1, done:5, text:'', finish:true}
     ];
 
@@ -552,9 +570,9 @@ LAB_JS = r"""
           if(frame.text === ''){
             const hy = q.approaches.hybrid;
             const rr = relevantRank(hy.hits);
-            if(q.failure_case) say('<strong>Done.</strong> Retrieval returned text; grounding refused. That refusal is the measured outcome.', 'done');
-            else if(rr && rr > 1) say('<strong>Done.</strong> Distractor won top-1; labeled SOP at rank '+rr+'. That rank gap is what the metrics catch.', 'warn');
-            else say('<strong>Done.</strong> Labeled chunk ranked first on this query.', 'done');
+            if(q.failure_case) say('<strong>Result:</strong> retrieval returned text; grounding refused. Refuse-closed is the measured outcome.', 'done');
+            else if(rr && rr > 1) say('<strong>Result:</strong> distractor won top-1; labeled SOP at rank '+rr+'. That MRR gap is the failure the scorecard catches.', 'warn');
+            else say('<strong>Result:</strong> labeled chunk ranked first on this query.', 'done');
           }
           running = false;
           runBtn.disabled = false;
@@ -622,19 +640,54 @@ agg_js = json.dumps(
     separators=(",", ":"),
 )
 
+CLIENT_SITUATION = (
+    "A biotech lab with SOPs, drafts, and Slack notes wants an internal RAG assistant "
+    "that answers from the current procedure."
+)
+CLIENT_BREAKS = (
+    "Withdrawn drafts reuse the same jargon with the wrong numbers. Search can rank that "
+    "outdated text first, so the assistant cites a superseded interval or threshold."
+)
+CLIENT_BUILT = (
+    "Drake Talley built a retrieval evaluation harness that scores BM25, dense (MiniLM), "
+    "and hybrid RRF with recall@k / MRR / nDCG@k on a labeled corpus that includes "
+    "superseded-draft adversaries, plus extractive cite-or-refuse grounding."
+)
+CLIENT_PROOF = (
+    f"On this repo's synthetic MiniLM run, aggregate hybrid MRR is {pct(AGG['hybrid']['mrr'])} "
+    f"vs BM25 {pct(AGG['bm25']['mrr'])}; on adversarial queries that quote a withdrawn number, "
+    f"hybrid MRR falls to {pct(ADV['hybrid']['mrr'])} — the scorecard shows the rank collapse."
+)
+CLIENT_ROLES = "Forward Deployed Engineer, AI Engineer, ML Engineer, Data Scientist"
+
 lab_html = f"""
 <style>{EXTRA_CSS}</style>
 <div class="pitch" id="lab-pitch">
   <p class="pitch-kicker">rag-retrieval-eval · Drake Talley</p>
   <h1>RAG retrieval eval: BM25 vs dense vs hybrid RRF with recall@k, MRR, nDCG@k</h1>
   <p class="problem">Scores whether the labeled chunk ranks first when superseded drafts reuse the same jargon — synthetic MiniLM run: hybrid MRR {pct(AGG["hybrid"]["mrr"])}, dense {pct(AGG["dense"]["mrr"])}, BM25 {pct(AGG["bm25"]["mrr"])}.</p>
-  <div class="pitch-cta">
-    <button type="button" class="btn p" id="run-btn">Run the demo</button>
-    <a class="btn" href="https://github.com/cdtalley/rag-retrieval-eval">GitHub</a>
-    <a class="btn" href="https://www.draketalley.ai">draketalley.ai</a>
-  </div>
-  <p class="pitch-note">Guided replay of committed eval output · ~14s · simulated · no API keys</p>
 </div>
+
+<aside class="client-story" id="client-story" aria-label="Illustrative client story">
+  <div class="cs-head">
+    <h2 class="cs-title">Client story</h2>
+    <span class="cs-tag">Illustrative scenario · not a named client</span>
+  </div>
+  <div class="cs-grid">
+    <div class="cs-cell"><p class="cs-k">1. The situation</p><p>{CLIENT_SITUATION}</p></div>
+    <div class="cs-cell"><p class="cs-k">2. What breaks</p><p>{CLIENT_BREAKS}</p></div>
+    <div class="cs-cell"><p class="cs-k">3. What I built</p><p>{CLIENT_BUILT}</p></div>
+    <div class="cs-cell"><p class="cs-k">4. How you know it works</p><p>{CLIENT_PROOF}</p></div>
+  </div>
+  <p class="cs-roles"><strong>Roles this maps to:</strong> {CLIENT_ROLES}.</p>
+</aside>
+
+<div class="pitch-cta" style="margin:0 0 12px">
+  <button type="button" class="btn p" id="run-btn">Run the demo</button>
+  <a class="btn" href="https://github.com/cdtalley/rag-retrieval-eval">GitHub</a>
+  <a class="btn" href="https://www.draketalley.ai">draketalley.ai</a>
+</div>
+<p class="pitch-note">Guided replay of committed eval output · ~14s · simulated · no API keys · plot: problem → system → result</p>
 
 <section class="lab-shell" id="lab" data-demo="{DEMO_ID}" aria-label="Interactive retrieval evaluation harness">
   <div class="narrator" aria-live="polite">
@@ -654,11 +707,11 @@ lab_html = f"""
     <div class="q-meta" id="qmeta"></div>
   </div>
   <div class="pipe" role="list" aria-label="Eval pipeline stages">
-    <div class="pipe-step" data-step="0" role="listitem"><div class="n">01</div><div class="t">Labeled query</div><div class="d">Load q_id + kind</div></div>
-    <div class="pipe-step" data-step="1" role="listitem"><div class="n">02</div><div class="t">Dual retrieve</div><div class="d">BM25 + dense top-k</div></div>
-    <div class="pipe-step" data-step="2" role="listitem"><div class="n">03</div><div class="t">Hybrid RRF</div><div class="d">Reciprocal rank fusion</div></div>
-    <div class="pipe-step" data-step="3" role="listitem"><div class="n">04</div><div class="t">Grounding</div><div class="d">Cite [chunk_id] or refuse</div></div>
-    <div class="pipe-step" data-step="4" role="listitem"><div class="n">05</div><div class="t">Metrics</div><div class="d">recall@k · MRR · nDCG@k</div></div>
+    <div class="pipe-step" data-step="0" role="listitem"><div class="n">01</div><div class="t">Problem</div><div class="d">Adversarial ask</div></div>
+    <div class="pipe-step" data-step="1" role="listitem"><div class="n">02</div><div class="t">System: retrieve</div><div class="d">BM25 + dense top-k</div></div>
+    <div class="pipe-step" data-step="2" role="listitem"><div class="n">03</div><div class="t">System: fuse</div><div class="d">Hybrid RRF</div></div>
+    <div class="pipe-step" data-step="3" role="listitem"><div class="n">04</div><div class="t">System: ground</div><div class="d">Cite or refuse</div></div>
+    <div class="pipe-step" data-step="4" role="listitem"><div class="n">05</div><div class="t">Result</div><div class="d">recall@k · MRR · nDCG@k</div></div>
   </div>
   <div id="money">
     <div class="top1" id="top1" aria-label="Rank-1 comparison by approach"></div>

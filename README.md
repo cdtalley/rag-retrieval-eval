@@ -14,6 +14,15 @@
 
 Most RAG demos show a chatbot. This one measures whether the right chunks come back. It builds a labeled synthetic lab-ops corpus, chunks it, runs three retrievers, scores them, and grounds answers with citations (or refuses when retrieval cannot support the answer).
 
+### Client story (illustrative scenario · not a named client)
+
+1. **The situation:** A biotech lab with SOPs, drafts, and Slack notes wants an internal RAG assistant that answers from the current procedure.
+2. **What breaks:** Withdrawn drafts reuse the same jargon with the wrong numbers. Search can rank that outdated text first, so the assistant cites a superseded interval or threshold.
+3. **What I built:** Drake Talley built a retrieval evaluation harness that scores BM25, dense (MiniLM), and hybrid RRF with recall@k / MRR / nDCG@k on a labeled corpus that includes superseded-draft adversaries, plus extractive cite-or-refuse grounding.
+4. **How you know it works:** On this repo's synthetic MiniLM run, aggregate hybrid MRR is 0.750 vs BM25 0.650; on adversarial queries that quote a withdrawn number, hybrid MRR falls to 0.444 — the scorecard shows the rank collapse.
+
+**Roles this maps to:** Forward Deployed Engineer, AI Engineer, ML Engineer, Data Scientist.
+
 ## In plain language
 
 AI assistants that answer from company documents are only as good as the passages they find first, yet most demos never measure that step. This project builds a made-up set of lab documents, including superseded drafts that reuse the same jargon, and compares keyword search, meaning-based search, and a blend. On this synthetic set the right passage is usually somewhere in the top 10 (recall@10 is 0.983 for all three), but it is often not first: hybrid MRR is 0.750, dense 0.725, and BM25 0.650. On questions that quote the wrong draft, MRR falls to about 0.38–0.44. A team can use the same method to tell whether a bad answer came from the search step or from the AI writing the reply.
