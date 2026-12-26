@@ -16,3 +16,5 @@ venv/
 htmlcov/
 .DS_Store
 /site/
+.cache/
+*.zip
