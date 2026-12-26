@@ -1,6 +1,7 @@
 """Build the static demo page for rag-retrieval-eval into site/.
 
-Reads committed docs/results.json and docs/interactive.json. Standard library only.
+Reads committed docs/results.json, docs/interactive.json, and docs/scifact_results.json.
+Standard library only. Metrics are copied from those files — never invented.
 """
 
 from __future__ import annotations
@@ -22,15 +23,32 @@ DENSE = R["dense"]
 INTERACTIVE = json.loads((ROOT / "docs/interactive.json").read_text())
 ADV = R["by_kind"]["adversarial"]
 
+SF = json.loads((ROOT / "docs/scifact_results.json").read_text())
+assert SF["benchmark"] == "BEIR SciFact"
+SF_AGG = SF["aggregate"]
+SF_LAT = SF["latency_ms"]
+SF_CORPUS = SF["corpus"]
+SF_DENSE = SF["dense"]
+PUBLIC_PILL = "Public BEIR SciFact"
+
 
 def pct(x: float) -> str:
     return f"{x:.3f}"
 
 
-def plain_stat(value: str, label: str, meaning: str) -> str:
+def pct4(x: float) -> str:
+    return f"{x:.4f}"
+
+
+def lat_ms(name: str) -> str:
+    """Mean latency rounded to 2 decimals, matching docs/scifact_report.md."""
+    return f"{SF_LAT[name]['mean_ms']:.2f}"
+
+
+def plain_stat(value: str, label: str, meaning: str, source: str = "Synthetic data") -> str:
     return (
         f'<div class="stat"><div class="v">{value}</div><div class="k">{label}</div>'
-        f'<div class="mean">{meaning}</div><div class="s">Synthetic data</div></div>'
+        f'<div class="mean">{meaning}</div><div class="s">{source}</div></div>'
     )
 
 
@@ -167,6 +185,123 @@ lose_html = "<ul class='tight'>" + "".join(lose_bits) + "</ul>"
 
 failures = [q for q in R["queries"] if q["failure_case"]]
 
+# --- Public BEIR SciFact scorecard (exact numbers from docs/scifact_results.json) ---
+scifact_stats = (
+    '<div class="grid">'
+    + plain_stat(
+        pct4(SF_AGG["hybrid"]["mrr@10"]),
+        "hybrid MRR@10",
+        "Mean reciprocal rank of the first relevant abstract in the top 10 — best of the three.",
+        PUBLIC_PILL,
+    )
+    + plain_stat(
+        pct4(SF_AGG["hybrid"]["ndcg@10"]),
+        "hybrid nDCG@10",
+        "Normalized discounted cumulative gain at 10 with graded SciFact judgments.",
+        PUBLIC_PILL,
+    )
+    + plain_stat(
+        pct4(SF_AGG["hybrid"]["recall@10"]),
+        "hybrid Recall@10",
+        "Share of relevant abstracts found in the top 10 under hybrid RRF.",
+        PUBLIC_PILL,
+    )
+    + plain_stat(
+        f"{SF_CORPUS['n_documents']:,}",
+        "abstracts · test queries",
+        f"{SF_CORPUS['n_queries']} test claims with {SF_CORPUS['n_judgments']} qrels; one abstract = one retrieval unit.",
+        PUBLIC_PILL,
+    )
+    + "</div>"
+)
+
+sf_mrr_svg = hbar(
+    [
+        ("hybrid", SF_AGG["hybrid"]["mrr@10"], "#6d9bff"),
+        ("dense", SF_AGG["dense"]["mrr@10"], "#8fb3ff"),
+        (
+            "bm25",
+            SF_AGG["bm25"]["mrr@10"],
+            "#e0707a" if SF_AGG["bm25"]["mrr@10"] < SF_AGG["hybrid"]["mrr@10"] else "#6d9bff",
+        ),
+    ],
+    vmax=1.0,
+    title="SciFact MRR@10",
+    fmt="{:.4f}",
+)
+
+sf_ndcg_svg = hbar(
+    [
+        ("hybrid", SF_AGG["hybrid"]["ndcg@10"], "#6d9bff"),
+        ("dense", SF_AGG["dense"]["ndcg@10"], "#8fb3ff"),
+        (
+            "bm25",
+            SF_AGG["bm25"]["ndcg@10"],
+            "#e0707a" if SF_AGG["bm25"]["ndcg@10"] < SF_AGG["hybrid"]["ndcg@10"] else "#6d9bff",
+        ),
+    ],
+    vmax=1.0,
+    title="SciFact nDCG@10",
+    fmt="{:.4f}",
+)
+
+sf_headers = [
+    "Approach",
+    "Recall@5",
+    "Recall@10",
+    "MRR@10",
+    "nDCG@10",
+    "Mean latency (ms)",
+]
+sf_rows = []
+for name in ("bm25", "dense", "hybrid"):
+    m = SF_AGG[name]
+    sf_rows.append(
+        [
+            f"<code>{name}</code>",
+            f"{m['recall@5']:.4f}",
+            f"{m['recall@10']:.4f}",
+            f"{m['mrr@10']:.4f}",
+            f"{m['ndcg@10']:.4f}",
+            lat_ms(name),
+        ]
+    )
+sf_tbl = table(sf_headers, sf_rows, numeric=(1, 2, 3, 4, 5))
+
+scifact_body = (
+    f'<p class="scifact-note">Real public <strong>BEIR SciFact</strong> test split '
+    f"(not the synthetic interactive walkthrough above). Corpus: "
+    f"<strong>{SF_CORPUS['n_documents']:,}</strong> scientific abstracts, "
+    f"<strong>{SF_CORPUS['n_queries']}</strong> test queries, "
+    f"<strong>{SF_CORPUS['n_judgments']}</strong> relevance judgments. "
+    f"Dense: <code>{SF_DENSE['backend']}</code> / <code>{SF_DENSE['model_id']}</code>. "
+    f"Hybrid: RRF (rrf_k={SF['hybrid']['rrf_k']}, candidate_k={SF['hybrid']['candidate_k']}). "
+    f"Numbers are measured from <code>docs/scifact_results.json</code>.</p>"
+    f'<div class="scifact-meta">'
+    f"<span><strong>Best MRR@10:</strong> {SF['best_by_mrr@10']}</span>"
+    f"<span><strong>Best nDCG@10:</strong> {SF['best_by_ndcg@10']}</span>"
+    f"<span><strong>Best Recall@10:</strong> {SF['best_by_recall@10']}</span>"
+    f"<span><strong>Generated:</strong> {SF['generated_at']}</span>"
+    f"</div>"
+    + scifact_stats
+    + chart_card(
+        "MRR@10 by approach",
+        sf_mrr_svg,
+        "Mean reciprocal rank of the first relevant abstract in the top 10 on BEIR SciFact.",
+        badge=PUBLIC_PILL,
+    )
+    + chart_card(
+        "nDCG@10 by approach",
+        sf_ndcg_svg,
+        "Normalized discounted cumulative gain at 10 with SciFact graded judgments.",
+        badge=PUBLIC_PILL,
+    )
+    + sf_tbl
+    + "<p>Dense is fastest per query after the index is built; hybrid pays a small latency "
+    "cost for the ranking lift. Reproduce: "
+    f"<code>{SF['reproduce']['command']}</code>.</p>"
+)
+
 available = {q["id"] for q in INTERACTIVE["queries"]}
 DEMO_ID = (
     "q_adv_needle_draft" if "q_adv_needle_draft" in available else INTERACTIVE["queries"][0]["id"]
@@ -290,8 +425,12 @@ EXTRA_CSS = """
   .q-stage .q-meta{justify-content:flex-start;max-width:none}
 }
 @media(max-width:700px){
-  nav .l a:nth-child(n+2):nth-child(-n+4){display:none}
+  /* Keep Eval lab + SciFact; hide Plain / Scorecard / Architecture on narrow nav */
+  nav .l a:nth-child(n+3):nth-child(-n+5){display:none}
 }
+.scifact-note{font-size:13px;color:var(--muted);max-width:48rem;margin:0 0 14px;line-height:1.45}
+.scifact-meta{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 14px;font:12px/1.4 var(--mono);color:var(--muted)}
+.scifact-meta strong{color:var(--fg);font-weight:600}
 @media(max-width:520px){
   .metric-cards{grid-template-columns:1fr}
   .mcard{border-right:0;border-bottom:1px solid var(--border)}
@@ -780,13 +919,27 @@ build_section = (
 
 body = ""
 body += section(
+    "scifact",
+    "Public benchmark: BEIR SciFact",
+    scifact_body,
+    sub=(
+        "Official BEIR SciFact test split — separate from the synthetic interactive walkthrough. "
+        "BM25 vs dense MiniLM vs hybrid RRF with Recall@5 / Recall@10 / MRR@10 / nDCG@10 and latency."
+    ),
+    badge=PUBLIC_PILL,
+)
+body += section(
     "plain",
     "In plain language",
-    "<p>AI assistants that answer from company documents are only as good as the passages they find first, yet most demos never measure that step. This project builds a made-up set of lab documents, including superseded drafts that reuse the same jargon, and compares keyword search, meaning-based search, and a blend. On this synthetic set the right passage is usually somewhere in the top 10 (recall@10 is 0.983 for all three), but it is often not first: hybrid MRR is 0.750, dense 0.725, and BM25 0.650. On questions that quote the wrong draft, MRR falls to about 0.38 to 0.44. A team can use the same method to tell whether a bad answer came from the search step or from the AI writing the reply.</p>",
+    "<p>AI assistants that answer from company documents are only as good as the passages they find first, yet most demos never measure that step. This project compares keyword search, meaning-based search, and a blend on a real public science retrieval benchmark (BEIR SciFact) and on a made-up lab document set that includes superseded drafts. On SciFact, hybrid recall@10 is "
+    f"{pct4(SF_AGG['hybrid']['recall@10'])} with MRR@10 {pct4(SF_AGG['hybrid']['mrr@10'])}. "
+    "On the synthetic set, recall@10 is 0.983 for all three, but MRR is lower "
+    f"(hybrid {pct(AGG['hybrid']['mrr'])}, dense {pct(AGG['dense']['mrr'])}, BM25 {pct(AGG['bm25']['mrr'])}), "
+    "and it falls further when questions quote the wrong draft. A team can use the same method to tell whether a bad answer came from the search step or from the AI writing the reply.</p>",
 )
 body += section(
     "results",
-    "Aggregate scorecard: recall@k, MRR, nDCG@k",
+    "Synthetic aggregate scorecard: recall@k, MRR, nDCG@k",
     hero_stats + f"<p>Scored on {R['n_queries_scored']} labeled queries "
     f"({R['corpus']['n_documents']} docs → {R['corpus']['n_chunks']} chunks), "
     f"excluding {R['n_failure_cases']} intentional failure cases. "
@@ -837,13 +990,16 @@ body += section(
         "cd rag-retrieval-eval\n"
         "python -m venv .venv && source .venv/bin/activate\n"
         'pip install -e ".[dev,dense]"\n\n'
-        "make demo        # BM25 + MiniLM (fastembed) + hybrid -> docs/\n"
+        "make demo        # synthetic MiniLM run -> docs/\n"
+        "rag-retrieval-eval scifact --dense fastembed --out docs\n"
         "make test\n"
         "python3 scripts/build_site.py"
     )
     + "<p>If fastembed cannot load, the harness falls back to a deterministic hashed "
     "trigram projection and records that in <code>docs/results.json</code>. "
-    "Force it with <code>rag-retrieval-eval demo --dense hash</code>.</p>",
+    "Force it with <code>rag-retrieval-eval demo --dense hash</code>. "
+    "SciFact numbers on this page are from the committed "
+    "<code>docs/scifact_results.json</code>.</p>",
 )
 body += section(
     "build",
@@ -854,11 +1010,11 @@ body += section(
     "limits",
     "Limitations",
     "<ul class='tight'>"
-    "<li>Synthetic corpus and author-written labels, not a client gold set.</li>"
+    "<li>BEIR SciFact is a public benchmark; the interactive lab uses a synthetic corpus with author-written labels.</li>"
     "<li>Extractive grounding uses query-sentence overlap; it is not an LLM generator.</li>"
-    "<li>Metrics describe this corpus and these queries only.</li>"
+    "<li>Synthetic metrics describe that corpus and those queries only; SciFact metrics are the committed public run.</li>"
     "<li>Hybrid RRF helps when the two rankers disagree; it is not guaranteed to dominate.</li>"
-    "<li>The live demo replays committed eval output in the browser; it does not re-embed.</li>"
+    "<li>The live demo replays committed eval output in the browser; it does not re-embed or re-download SciFact.</li>"
     "</ul>",
 )
 
@@ -871,8 +1027,10 @@ html_text = page(
     ),
     sections=body,
     desc=(
-        "RAG retrieval eval harness: BM25 vs dense vs hybrid RRF on a synthetic corpus with "
-        "superseded-draft adversaries. Hybrid MRR 0.750, dense 0.725, BM25 0.650. "
+        f"Public BEIR SciFact benchmark ({SF_CORPUS['n_documents']:,} abstracts, "
+        f"{SF_CORPUS['n_queries']} test queries): hybrid MRR@10 {pct4(SF_AGG['hybrid']['mrr@10'])}, "
+        f"nDCG@10 {pct4(SF_AGG['hybrid']['ndcg@10'])}, Recall@10 {pct4(SF_AGG['hybrid']['recall@10'])}. "
+        "Interactive RAG retrieval eval on a synthetic lab-ops corpus (BM25 vs dense vs hybrid). "
         "By Drake Talley."
     ),
     kicker="rag-retrieval-eval",
