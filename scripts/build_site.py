@@ -222,9 +222,7 @@ sf_mrr_svg = hbar(
         (
             "bm25",
             SF_AGG["bm25"]["mrr@10"],
-            "#e0707a"
-            if SF_AGG["bm25"]["mrr@10"] < SF_AGG["hybrid"]["mrr@10"]
-            else "#6d9bff",
+            "#e0707a" if SF_AGG["bm25"]["mrr@10"] < SF_AGG["hybrid"]["mrr@10"] else "#6d9bff",
         ),
     ],
     vmax=1.0,
@@ -239,9 +237,7 @@ sf_ndcg_svg = hbar(
         (
             "bm25",
             SF_AGG["bm25"]["ndcg@10"],
-            "#e0707a"
-            if SF_AGG["bm25"]["ndcg@10"] < SF_AGG["hybrid"]["ndcg@10"]
-            else "#6d9bff",
+            "#e0707a" if SF_AGG["bm25"]["ndcg@10"] < SF_AGG["hybrid"]["ndcg@10"] else "#6d9bff",
         ),
     ],
     vmax=1.0,
@@ -274,7 +270,7 @@ sf_tbl = table(sf_headers, sf_rows, numeric=(1, 2, 3, 4, 5))
 
 scifact_body = (
     f'<p class="scifact-note">Real public <strong>BEIR SciFact</strong> test split '
-    f'(not the synthetic interactive walkthrough above). Corpus: '
+    f"(not the synthetic interactive walkthrough above). Corpus: "
     f"<strong>{SF_CORPUS['n_documents']:,}</strong> scientific abstracts, "
     f"<strong>{SF_CORPUS['n_queries']}</strong> test queries, "
     f"<strong>{SF_CORPUS['n_judgments']}</strong> relevance judgments. "
