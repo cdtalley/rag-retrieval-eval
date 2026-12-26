@@ -151,9 +151,11 @@ def hbar(items, vmax=None, title="", unit="", fmt="{:g}", label_w=None, width=No
     return f'<div class="bars" role="img" aria-label="{esc(title)}">' + "".join(rows) + "</div>"
 
 
-def chart_card(title, svg, caption=""):
+def chart_card(title, svg, caption="", badge="Synthetic data"):
+    """badge: pill text, or None/False to omit the pill."""
+    p = pill(badge) if badge else ""
     cap = f'<p class="sub" style="margin:10px 0 0">{caption}</p>' if caption else ""
-    return f'<div class="card"><h3>{title}{pill()}</h3>{svg}{cap}</div>'
+    return f'<div class="card"><h3>{title}{p}</h3>{svg}{cap}</div>'
 
 
 def flow(nodes, edges, cols=3, node_w=210, node_h=70, gx=56, gy=46, mobile_order=None):
@@ -295,20 +297,24 @@ def page(
 <style>{CSS}</style></head>
 <body>
 <nav><div class="wrap"><a class="brand" href="{PORTFOLIO}">{AUTHOR}</a>
-<div class="l">{nav_bits}<a href="#lab">Eval lab</a><a href="#plain">Plain language</a><a href="#results">Scorecard</a><a href="#arch">Architecture</a><a href="#build">For your team</a><a href="{gh}">GitHub</a><a href="{PORTFOLIO}">draketalley.ai</a></div></div></nav>
+<div class="l">{nav_bits}<a href="#lab">Eval lab</a><a href="#scifact">SciFact</a><a href="#plain">Plain language</a><a href="#results">Scorecard</a><a href="#arch">Architecture</a><a href="#build">For your team</a><a href="{gh}">GitHub</a><a href="{PORTFOLIO}">draketalley.ai</a></div></div></nav>
 {hero}
 <main><div class="wrap">
 {sections}
 </div></main>
-<footer><div class="wrap">Built by {AUTHOR}. Every result on this page comes from running the code in
-<a href="{gh}">{repo}</a> on <strong>synthetic data</strong>; no client data is involved.
-This page is generated at deploy time by <code>scripts/build_site.py</code> from the committed output in <code>docs/</code>.
+<footer><div class="wrap">Built by {AUTHOR}. The <a href="#scifact">BEIR SciFact</a> scorecard is a real public benchmark;
+the interactive lab and synthetic scorecard use the repo's labeled synthetic corpus. No client data is involved.
+This page is generated at deploy time by <code>scripts/build_site.py</code> from the committed output in <code>docs/</code>
+(<a href="{gh}">{repo}</a>).
 &middot; <a href="{PORTFOLIO}">draketalley.ai</a></div></footer>
 </body></html>"""
 
 
-def section(id_, heading, body, sub="", synthetic=False):
-    p = pill() if synthetic else ""
+def section(id_, heading, body, sub="", synthetic=False, badge=None):
+    if badge is not None:
+        p = pill(badge) if badge else ""
+    else:
+        p = pill() if synthetic else ""
     s = f'<p class="sub">{sub}</p>' if sub else ""
     return f'<section id="{id_}"><h2>{heading}{p}</h2>{s}{body}</section>'
 
